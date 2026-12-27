@@ -3800,7 +3800,10 @@
       background: #2563eb;
     }
 
-    .preset-management-content,
+    .preset-management-content {
+      scrollbar-width: thin;
+    }
+
     .saved-options-list {
       min-height: 70px;
       max-height: min(58vh, 560px);
@@ -4324,7 +4327,6 @@
         padding: 18px 14px;
       }
 
-      .preset-management-content,
       .saved-options-list {
         max-height: 58vh;
       }
