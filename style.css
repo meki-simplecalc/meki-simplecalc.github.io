@@ -1150,6 +1150,7 @@
     .accordion-panel.open {
       max-height: 300px;
       overflow-y: auto;
+      overscroll-behavior: contain;
       opacity: 1;
       border-color: var(--border-main);
     }
@@ -3693,12 +3694,14 @@
 
     .modal-box.modal-lg.saved-options-modal-box,
     .modal-box.modal-lg.preset-management-modal-box {
-      max-height: 90vh;
+      max-height: min(88vh, 860px);
     }
 
     .modal-box.modal-lg.preset-management-modal-box {
       max-width: 760px;
       min-height: 0;
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
     }
 
@@ -3707,7 +3710,7 @@
     .preset-management-modal-box > .preset-management-info,
     .preset-management-modal-box > .preset-management-tabs,
     .preset-management-modal-box > .modal-actions {
-      flex: 0 0 auto;
+      flex-shrink: 0;
     }
 
     .preset-management-modal-box > .preset-management-scroll {
@@ -3715,10 +3718,13 @@
       min-height: 0;
       max-height: none;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
     }
 
     .preset-management-tabs {
       display: flex;
+      flex-shrink: 0;
       gap: 6px;
       overflow-x: auto;
       padding: 1px 1px 5px;
@@ -4787,9 +4793,10 @@
 
     .site-footer {
       display: flex;
+      flex-direction: column;
+      align-items: center;
       justify-content: center;
-      flex-wrap: wrap;
-      gap: 4px 12px;
+      gap: 9px;
       padding: 8px 0 12px;
       color: var(--text-muted);
       font-size: 11.5px;
@@ -4797,9 +4804,37 @@
       text-align: center;
     }
 
+    .site-footer-copy {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: 8px;
+      max-width: 100%;
+      white-space: nowrap;
+      font-size: clamp(9px, 2.5vw, 11.5px);
+    }
+
     .site-footer a {
       font-weight: 600;
-      overflow-wrap: anywhere;
+      white-space: nowrap;
+    }
+
+    .site-footer-badge {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .site-footer-badge img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    body.preset-management-open {
+      overflow: hidden;
     }
 
     .warning-modal-list,

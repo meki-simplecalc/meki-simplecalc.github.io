@@ -2054,6 +2054,7 @@
       appState.presetManagementSection = ['stats', 'relics', 'code'].includes(section) ? section : 'stats';
       renderPresetManagementContent();
       modal.classList.add('open');
+      document.body.classList.add('preset-management-open');
       bindPresetManagementScrollAreas();
       updateFloatingResultChip();
     }
@@ -2061,6 +2062,7 @@
     function closePresetManagementModal() {
       const modal = document.getElementById('preset-management-modal');
       if (modal) modal.classList.remove('open');
+      document.body.classList.remove('preset-management-open');
       updateFloatingResultChip();
     }
 
@@ -6029,6 +6031,55 @@
       const inner = panel.querySelector('.accordion-panel-inner');
       if (!inner) return;
 
+      const isStatOptionList = Boolean(panel.querySelector('.accordion-option'));
+      if (isStatOptionList) {
+        let targetScrollTop = null;
+        let scrollFrame = 0;
+
+        const cancelWheelScroll = () => {
+          if (scrollFrame) cancelAnimationFrame(scrollFrame);
+          scrollFrame = 0;
+          targetScrollTop = null;
+        };
+
+        const animateWheelScroll = () => {
+          if (targetScrollTop === null) {
+            scrollFrame = 0;
+            return;
+          }
+          const difference = targetScrollTop - panel.scrollTop;
+          if (Math.abs(difference) < 0.5) {
+            panel.scrollTop = targetScrollTop;
+            cancelWheelScroll();
+            return;
+          }
+          panel.scrollTop += difference * 0.35;
+          scrollFrame = requestAnimationFrame(animateWheelScroll);
+        };
+
+        panel.addEventListener('wheel', event => {
+          const reducedMotion = window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const deltaY = event.deltaMode === 1
+            ? event.deltaY * 24
+            : event.deltaMode === 2
+              ? event.deltaY * panel.clientHeight
+              : event.deltaY;
+          if (event.ctrlKey || reducedMotion || Math.abs(deltaY) < 24) {
+            cancelWheelScroll();
+            return;
+          }
+
+          event.preventDefault();
+          const maxScrollTop = Math.max(0, panel.scrollHeight - panel.clientHeight);
+          const baseTarget = targetScrollTop === null ? panel.scrollTop : targetScrollTop;
+          targetScrollTop = Math.max(0, Math.min(maxScrollTop, baseTarget + deltaY * 0.75));
+          if (!scrollFrame) scrollFrame = requestAnimationFrame(animateWheelScroll);
+        }, { passive: false });
+
+        panel.addEventListener('keydown', cancelWheelScroll, { passive: true });
+      }
+
       const MAX_BOUNCE = 14;
       let wheelResetTimer = null;
       let wheelOffset = 0;
@@ -6052,6 +6103,7 @@
 
       // 데스크톱 마우스 휠 바운스백 (맨 위 / 맨 아래 도달 시)
       panel.addEventListener('wheel', e => {
+        if (isStatOptionList) return;
         const atTop = panel.scrollTop <= 0;
         const atBottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1;
         if ((atTop && e.deltaY < 0) || (atBottom && e.deltaY > 0)) {
