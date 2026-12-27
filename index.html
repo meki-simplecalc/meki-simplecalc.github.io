@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>메키 간편계산기 v2.0</title>
+  <meta name="description" content="메이플키우기 스탯 효율, 옵션 비교·교체·환산을 빠르게 계산하는 메키 간편계산기입니다." />
+  <link rel="canonical" href="https://meki-simplecalc.github.io/" />
+  <meta property="og:title" content="메키 간편계산기 v2.0" />
+  <meta property="og:description" content="메이플키우기 스탯 효율, 옵션 비교·교체·환산을 빠르게 계산하세요." />
+  <meta property="og:url" content="https://meki-simplecalc.github.io/" />
+  <meta property="og:type" content="website" />
+  <!-- 브라우저 탭 파비콘 & 사파리/iOS 대표 아이콘 -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Crect x='17' y='11' width='30' height='42' rx='5' fill='none' stroke='%23ffffff' stroke-width='3.8'/%3E%3Crect x='22' y='16' width='20' height='9' rx='2' fill='%23f97316'/%3E%3Crect x='22' y='29' width='4.5' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='29.75' y='29' width='4.5' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='37.5' y='29' width='4.5' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='22' y='36.5' width='4.5' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='29.75' y='36.5' width='4.5' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='22' y='44' width='4.5' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='29.75' y='44' width='4.5' height='4.5' rx='1' fill='%23ffffff'/%3E%3Crect x='37.5' y='36.5' width='4.5' height='12' rx='1.2' fill='%23f97316'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <!-- Pretendard 웹폰트 -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <!-- 상단 헤더 -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <img
+            src="./apple-touch-icon.png"
+            alt="메키 간편계산기 아이콘"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='block';"
+          />
+          <svg style="display:none;" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">메키 간편계산기</h1>
+            <button id="btn-patch-notes" type="button" class="version-badge" title="패치노트 보기" aria-label="버전 v2.0 패치노트 보기">
+              v2.0
+            </button>
+          </div>
+          <div class="brand-sub-row">
+            <button id="btn-about-calculator" type="button" class="about-calculator-btn">메키 간편계산기란?</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="dropdown-wrap">
+          <button id="btn-reset-menu" type="button" class="btn btn-header-pill btn-danger-outline" aria-haspopup="true" aria-expanded="false">
+            <span>초기화</span>
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div id="reset-dropdown" class="dropdown-menu" role="menu">
+            <button type="button" id="btn-reset-current" class="dropdown-item" role="menuitem">
+              <span>현재 프리셋 초기화</span>
+              <span class="dropdown-item-sub">선택된 프리셋의 스탯 · 유물만 삭제</span>
+            </button>
+            <button type="button" id="btn-reset-all" class="dropdown-item danger" role="menuitem">
+              <span>전체 초기화</span>
+              <span class="dropdown-item-sub">모든 탭 ①번 + 전체 프리셋 삭제</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-preset-management" type="button" class="btn btn-header-pill btn-header-management" aria-label="현재 프리셋 관리">
+          <span id="header-active-preset-name">프리셋 1</span>
+        </button>
+
+        <button id="btn-theme-toggle" type="button" class="btn btn-theme-circle" title="다크 모드로 전환" aria-label="다크 모드로 전환">
+          <span id="theme-icon-sun" class="hidden">
+            <svg width="17" height="17" fill="none" stroke="#fbbf24" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          </span>
+          <span id="theme-icon-moon">
+            <svg width="17" height="17" fill="none" stroke="#1d4ed8" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 -->
+  <main class="main-container">
+
+    <!-- 상단 프리셋/입력 안내 배너 -->
+    <section id="info-banner" class="info-banner" aria-label="입력 안내">
+      <div class="info-banner-expanded">
+        <div class="info-banner-top">
+          <div class="info-row">
+            <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p>
+              현재 스탯 입력 시 계산하려는 컨텐츠의 <strong>프리셋 창</strong>(예: 챕터 도전 프리셋, 챕터 보스 프리셋, 길드 토벌전 프리셋)에서 수치를 확인해 주세요.
+            </p>
+          </div>
+          <button type="button" class="banner-toggle-btn" data-banner-toggle aria-expanded="true">접기 ▴</button>
+        </div>
+        <div class="info-row info-warn-box">
+          <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <p>
+            <strong>[혼동 주의] 공격력+ · 주스탯+</strong>는 <span class="badge-i">i</span> 버튼을 누르기 전 표시되는 <strong>총 공격력 / 총 주스탯이 아닙니다.</strong> 반드시 프리셋 스탯 옆 <span class="badge-i">i</span> 버튼을 눌러 내부의 <strong>'+' 값</strong>과 <strong>'%' 값</strong>을 각각 확인해 입력해 주세요.
+          </p>
+        </div>
+      </div>
+      <div class="info-banner-slim">
+        <div class="info-banner-slim-left">
+          <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364-1.414-1.414M7.05 7.05 5.636 5.636m12.728 0L16.95 7.05M7.05 16.95l-1.414 1.414M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" />
+          </svg>
+          <span class="info-banner-slim-text">현재 스탯 입력 시 계산하려는 컨텐츠의 프리셋 창(예: 챕터 도전 프리셋, 챕터 보스 프리셋, 길드 토벌전 프리셋)에서 수치를 확인해 주세요.</span>
+        </div>
+        <button type="button" class="banner-toggle-btn" data-banner-toggle aria-expanded="false">펼치기 ▾</button>
+      </div>
+    </section>
+
+    <section id="shared-view-banner" class="shared-view-banner hidden" role="status" aria-live="polite">
+      <span id="shared-view-message">공유된 계산 결과를 보고 있습니다 (내 프리셋에 저장되지 않음)</span>
+      <button type="button" id="btn-return-to-my-data" class="btn btn-sm">내 데이터로 돌아가기</button>
+    </section>
+
+    <!-- 3개 탭 네비게이션 -->
+    <div id="tab-nav-sentinel" class="tab-nav-sentinel" aria-hidden="true"></div>
+    <nav id="tab-nav" class="tab-nav" role="tablist" data-active-tab="A">
+      <div id="tab-slider" class="tab-slider" aria-hidden="true"></div>
+      <button type="button" role="tab" data-tab="A" class="tab-btn active" aria-selected="true"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2L4.5 13.5H11.5L10.5 22L19.5 10.5H12.5L13 2Z" fill="#f59e0b" stroke="#d97706" stroke-width="1.3" stroke-linejoin="round"/></svg></span><span class="tab-label-full">효율 계산/비교</span><span class="tab-label-short">효율/비교</span></button>
+      <button type="button" role="tab" data-tab="C" class="tab-btn" aria-selected="false"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#0ea5e9"/><path d="M7.5 10H16.5L14 7.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 14H7.5L10 16.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tab-label-full">옵션 교체</span><span class="tab-label-short">옵션 교체</span></button>
+      <button type="button" role="tab" data-tab="D" class="tab-btn" aria-selected="false"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M12 6.8V17.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/><path d="M14.7 9.4C14.3 8.6 13.3 8.1 12 8.1C10.5 8.9 9.4 9.4 12 12C13.6 12.4 14.6 12.9 14.6 14C14.6 15.1 13.5 15.9 12 15.9C10.6 15.9 9.6 15.3 9.2 14.4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="tab-label-full">옵션 환산</span><span class="tab-label-short">옵션 환산</span></button>
+    </nav>
+
+    <!-- 탭별 슬림 설명 & 용도 안내 바 -->
+    <section id="tab-guide-container" class="tab-guide" aria-label="탭 설명" data-active-tab="A"></section>
+
+    <!-- Step 1: 대상 스탯 입력 -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <span class="step-badge">1</span>
+          <h2 id="step1-title" class="card-title">효율 계산 대상 스탯 입력</h2>
+        </div>
+        <div class="card-header-right">
+          <span id="step1-subtitle" class="card-subtitle"></span>
+          <button id="btn-reset-step1" type="button" class="btn btn-sm">입력 초기화</button>
+        </div>
+      </div>
+      <div id="step1-container"></div>
+    </section>
+
+    <!-- Step 2: 필수 현재 스탯 입력 -->
+    <section id="step2-card" class="card">
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <span class="step-badge">2</span>
+          <h2 class="card-title">현재 스탯 입력</h2>
+        </div>
+        <div class="card-header-right">
+          <span id="step2-header-summary" class="card-subtitle">프리셋별 자동 저장 · 탭 간 연동</span>
+          <button id="btn-toggle-step2" type="button" class="btn btn-sm step2-toggle-btn" aria-expanded="true">
+            <span id="step2-toggle-label">접기</span>
+            <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div id="step2-body" class="step2-body">
+        <div id="preset-bar-container"></div>
+        <div id="step2-container"></div>
+        <div id="relic-bar-container"></div>
+      </div>
+    </section>
+
+    <!-- Step 3: 실시간 계산 결과 -->
+    <section id="step3-card" class="card">
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <span class="step-badge">3</span>
+          <h2 class="card-title">계산 결과</h2>
+        </div>
+        <div id="step3-share-actions" class="share-actions hidden">
+          <button id="btn-share-text" type="button" class="btn btn-sm" title="결과 요약 텍스트 복사">📋 텍스트 복사</button>
+          <button id="btn-share-link" type="button" class="btn btn-sm" title="현재 계산 결과 링크 복사">🔗 링크 복사</button>
+          <button id="btn-share-image" type="button" class="btn btn-sm btn-accent-outline" title="공유용 결과 이미지 생성">📷 이미지 공유</button>
+          <span id="share-link-toast" class="share-link-toast hidden" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+      <div id="step3-container"></div>
+    </section>
+
+    <footer class="site-footer">
+      <a href="https://meki-simplecalc.github.io/" rel="noopener noreferrer">https://meki-simplecalc.github.io/</a>
+      <span>비영리 운영 · 광고·후원 없음</span>
+    </footer>
+
+  </main>
+
+  <!-- 하단 실시간 결과 미리보기 플로팅 칩 -->
+  <button type="button" id="floating-result-chip" class="floating-result-chip tabular-nums" aria-label="계산 결과로 이동"></button>
+
+  <!-- 초기화 확인 모달 (현재 스탯 / 전체 공용) -->
+  <div id="reset-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <h3 id="modal-title" class="modal-title">현재 스탯 초기화</h3>
+      <p id="modal-desc" class="modal-desc">
+        저장된 모든 현재 스탯 수치를 초기화할까요?
+      </p>
+      <div class="modal-actions">
+        <button id="btn-modal-cancel" type="button" class="btn">취소</button>
+        <button id="btn-modal-confirm" type="button" class="btn btn-danger-solid">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 결과 이미지 공유 모달 -->
+  <div id="share-image-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-box modal-share">
+      <div class="modal-header-row">
+        <h3 id="share-modal-title" class="modal-title">결과 이미지 공유</h3>
+        <button id="btn-share-close-x" type="button" class="btn btn-sm" aria-label="닫기">✕</button>
+      </div>
+      <div class="share-preview-wrap">
+        <img id="share-preview-img" class="share-preview-img" alt="계산 결과 요약 이미지" />
+      </div>
+      <div id="share-modal-status" class="share-modal-status hidden"></div>
+      <p class="share-modal-note">
+        장착 유물 · 비교/교체 대상 · 핵심 결과만 깔끔하게 정리된 고해상도 이미지입니다. (모바일에서는 이미지를 길게 눌러 저장할 수도 있습니다.)
+      </p>
+      <div class="modal-actions" style="flex-wrap: wrap;">
+        <button id="btn-share-copy-img" type="button" class="btn btn-accent-solid">📋 이미지 복사</button>
+        <button id="btn-share-download-img" type="button" class="btn">💾 PNG 저장</button>
+        <button id="btn-share-close" type="button" class="btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 계산 주의사항 모달 -->
+  <div id="warnings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="warnings-modal-title">
+    <div class="modal-box modal-lg">
+      <div class="modal-header-row">
+        <h3 id="warnings-modal-title" class="modal-title">계산 시 주의사항</h3>
+        <button id="btn-warnings-close-x" type="button" class="btn btn-sm" aria-label="닫기">✕</button>
+      </div>
+
+      <div id="warnings-modal-list" class="warning-modal-list"></div>
+      <div class="modal-actions">
+        <button id="btn-warnings-close" type="button" class="btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="apply-swap-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="apply-swap-title">
+    <div class="modal-box modal-lg">
+      <div class="modal-header-row">
+        <h3 id="apply-swap-title" class="modal-title">교체 후 수치 프리셋에 적용</h3>
+        <button id="btn-apply-swap-close-x" type="button" class="btn btn-sm" aria-label="닫기">✕</button>
+      </div>
+
+      <div id="apply-swap-content"></div>
+      <div class="modal-actions">
+        <button id="btn-apply-swap-cancel" type="button" class="btn">취소</button>
+        <button id="btn-apply-swap-confirm" type="button" class="btn btn-accent-solid">적용하기</button>
+      </div>
+    </div>
+  </div>
+
+    <div id="saved-options-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="saved-options-title">
+      <div class="modal-box modal-lg saved-options-modal-box">
+        <div class="modal-header-row">
+          <h3 id="saved-options-title" class="modal-title">저장된 옵션</h3>
+          <button type="button" id="btn-saved-options-close-x" class="btn btn-sm" aria-label="닫기">✕</button>
+        </div>
+        <div id="saved-options-status" class="saved-options-status hidden" role="status"></div>
+        <div id="saved-options-save-form" class="saved-option-save-form hidden">
+          <label for="saved-option-name" class="field-label">저장할 옵션 이름</label>
+          <div class="saved-option-name-row">
+            <input id="saved-option-name" type="text" maxlength="40" class="hc-input" placeholder="옵션 이름" />
+            <button type="button" id="btn-saved-option-save" class="btn btn-accent-solid">저장</button>
+          </div>
+          <div id="saved-option-duplicate-actions" class="saved-option-duplicate-actions hidden">
+            <span>같은 이름이 이미 있습니다.</span>
+            <div>
+              <button type="button" id="btn-saved-option-overwrite" class="btn btn-sm">덮어쓰기</button>
+              <button type="button" id="btn-saved-option-save-new" class="btn btn-sm btn-accent-outline">새 이름으로 저장</button>
+            </div>
+          </div>
+        </div>
+        <div id="saved-options-list" class="saved-options-list scroll-bounce-area"></div>
+        <div class="modal-actions">
+          <button type="button" id="btn-saved-options-close" class="btn">닫기</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="preset-management-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="preset-management-title">
+      <div class="modal-box modal-lg preset-management-modal-box">
+        <div class="modal-header-row">
+          <h3 id="preset-management-title" class="modal-title">프리셋 관리</h3>
+          <button type="button" id="btn-preset-management-close-x" class="btn btn-sm" aria-label="닫기">✕</button>
+        </div>
+        <div id="preset-management-preset-selector" class="preset-management-preset-selector"></div>
+        <div class="preset-management-info">
+          프리셋 전체를 미리 입력할 필요는 없습니다. 계산기를 사용하며 입력한 현재 스탯이 이곳에 자동으로 저장됩니다.
+        </div>
+        <div class="preset-management-tabs" role="tablist" aria-label="프리셋 관리 항목">
+          <button type="button" class="preset-management-tab active" data-management-section="stats" role="tab">현재 스탯 · 구간 효율</button>
+          <button type="button" class="preset-management-tab" data-management-section="relics" role="tab">현재 유물</button>
+          <button type="button" class="preset-management-tab" data-management-section="code" role="tab">프리셋 공유/불러오기</button>
+        </div>
+        <div id="preset-management-content" class="preset-management-content preset-management-scroll scroll-bounce-area"></div>
+        <div class="modal-actions">
+          <button type="button" id="btn-preset-management-close" class="btn">닫기</button>
+        </div>
+      </div>
+    </div>
+
+  <!-- 패치노트 모달 -->
+  <div id="patch-notes-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="patch-modal-title">
+    <div class="modal-box modal-lg">
+      <div class="modal-header-row">
+        <h3 id="patch-modal-title" class="modal-title">패치노트</h3>
+        <button id="btn-patch-close-x" type="button" class="btn btn-sm" aria-label="닫기">✕</button>
+      </div>
+      <div class="patch-list">
+        <div class="accordion-panel-inner patch-list-inner">
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v2.0</span>
+            <span class="patch-tag">최신</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>3탭 통합 및 옵션 계산 기능 확장:</strong> 효율 계산/비교 · 옵션 교체 · 옵션 환산으로 재구성하고, 종합 옵션 계산과 보스/일반 독립 결과를 지원합니다.</li>
+            <li><strong>공용 옵션 저장·불러오기:</strong> 탭 간 저장 옵션 공유와 옵션명 표시를 지원하며, 교체·환산 결과의 계산 과정도 상세히 확인할 수 있습니다.</li>
+            <li><strong>구간 효율·유물 효과 표시:</strong> 사용자 기준 단위와 실제 적용 유물 효과를 함께 표시합니다.</li>
+            <li><strong>프리셋 관리 개편:</strong> 현재 스탯·구간 효율, 전체 유물, 프리셋 코드 공유를 한곳에서 관리합니다.</li>
+            <li><strong>계산기 안내 및 활용 예시:</strong> 메키 간편계산기란 팝업, 탭별 활용 예시와 안전한 예시 체험 모드를 추가했습니다.</li>
+            <li><strong>공유·이전 개선:</strong> 텍스트 공유를 간결하게 정리하고 새 공식 주소 <code>https://meki-simplecalc.github.io/</code>로 이전했습니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.6.3</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>공격 속도 · 주스탯 근사 가중치 적용:</strong> 입력 편의성을 유지하면서 실측 오차를 줄이기 위해 공격 속도(<code>×0.8</code>)와 주스탯(<code>×0.975</code>)에 근사 가중치를 적용했습니다. 해당 내용은 결과창 안내와 하단 계산 과정에도 표기했습니다.</li>
+            <li><strong>주의사항 팝업 전환:</strong> 계산 결과 창을 깔끔하게 유지하기 위해 주의 문구를 클릭-팝업 형식으로 변경했습니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.6.2</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>상단 헤더 · 탭 디자인 개선:</strong> 반투명 블러 헤더를 적용하고, 탭 아이콘을 컬러 SVG 4종으로 교체해 정렬과 시인성을 높였습니다.</li>
+            <li><strong>유물 장착 화면 간소화:</strong> 유물 안내 문구와 카드 하단 설명을 정리하고 카드 높이를 균일하게 맞췄습니다.</li>
+            <li><strong>결과창 · 공유 이미지 미니 유물 아이콘 표기:</strong> 모든 탭의 계산 결과와 공유 이미지에 실제 반영된 유물만 미니 아이콘으로 표시하며, <code>중첩</code> 표기를 <code>스택</code>으로 통일했습니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.6.1</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>상단 탭 디자인·고정 &amp; 안내 배너 접기:</strong> 탭에 직관적인 이모지(⚡·🆚·🔄·💱)와 슬라이딩 효과를 적용했으며, 스크롤해도 상단에 고정되고(모바일은 한 줄로 축소) 상단 혼동 주의 안내도 접어둘 수 있습니다.</li>
+            <li><strong>스탯 교체 맞바꾸기 &amp; 하단 결과 미리보기:</strong> 🔄 스탯 교체 탭에서 빠질 스탯과 추가될 스탯을 한 번에 맞바꿀 수 있고, 결과 영역이 가려지면 하단에 결과 미리보기 버튼이 나타납니다.</li>
+            <li><strong>스탯 선택 목록 사용성 개선:</strong> 선택 목록 바깥을 클릭하면 자동으로 닫히며, 목록 스크롤 시 부드러운 끝단 반동과 하단 페이드가 표시됩니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.6</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>②번 현재 스탯 영역 접기/펴기:</strong> 현재 스탯 입력 후 ②번 영역을 한 줄로 접어두고 ①번과 ③번만 보며 빠르게 비교할 수 있습니다.</li>
+            <li><strong>결과 텍스트 복사 &amp; 이미지 공유:</strong> ③번 계산 결과 우측 버튼으로 핵심 결과만 정리된 텍스트나 공유용 이미지를 바로 복사·저장할 수 있습니다.</li>
+            <li><strong>계산 과정 간결화:</strong> 육각 수정 목걸이 장착 시 중첩에 따라 달라지는 <code>데미지 %</code>만 나눠 보여주고 공통 항목은 한 번만 표시합니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.5</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>컨텐츠별 프리셋 관리:</strong> ②번 영역 상단에서 프리셋을 최대 6개까지 추가·전환·복사·삭제할 수 있으며 스탯과 유물이 자동 저장됩니다.</li>
+            <li><strong>프리셋 이름 직접 입력 &amp; 추천 목록:</strong> 프리셋 이름을 직접 입력하거나 추천 목록(<code>챕터 보스</code> · <code>챕터 도전</code> · <code>월드 보스</code> · <code>길드 토벌전</code> · <code>일반몹 컨텐츠</code>)에서 고를 수 있습니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.4.1</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>유물 각성 숫자 직접 입력:</strong> <code>−</code> / <code>+</code> 버튼 외에도 별(<code>⭐</code>) 옆 숫자를 눌러 원하는 각성 단계를 바로 입력할 수 있습니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.4</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>유물 5종 효과 자동 반영:</strong> <code>헬레나의 오래된 장갑</code> · <code>고대의 책</code> · <code>감정의 물병</code> · <code>순환의 고리</code> · <code>육각 수정 목걸이</code> 효과를 모든 계산과 환산에 반영할 수 있습니다.</li>
+            <li><strong>유물 동시 장착 연동:</strong> <code>고대의 책</code>과 <code>순환의 고리</code>를 함께 장착했을 때 크확 구간별 추가 효과를 정확하게 계산합니다.</li>
+            <li><strong>장착 유물 설정 바 추가:</strong> ②번 영역 하단에서 유물 장착 여부와 각성(⭐0~⭐8)을 간편하게 설정할 수 있습니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.3.1</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>크확·크뎀 동시 계산 정확도 개선:</strong> 같은 탭에 <code>크리티컬 확률 %</code>와 <code>크리티컬 데미지 %</code>를 함께 넣었을 때 입력한 현재 크확이 일관되게 반영됩니다.</li>
+            <li><strong>크확 초과 감소 안내 &amp; 입력 오류 차단:</strong> 크확 100% 초과 상태에서 줄어들 때 실제 적용 구간을 안내하고, 최소 배율이 0% 미만이 되는 잘못된 입력을 막습니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.3</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>크리티컬 확률 % 추가:</strong> 스탯 선택 목록에 <code>크리티컬 확률 %</code>를 추가하고, 크뎀 계산 시 크확 100% 미만 직접 입력 옵션을 지원합니다.</li>
+            <li><strong>최소 &gt; 최대 데미지 배율 보정:</strong> 최소 배율이 최대 배율을 넘을 때 최대 배율로 고정되는 게임 규칙과 안내 문구를 반영했습니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.2.1</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>방문자 수 표시 추가:</strong> 페이지 하단에서 오늘 방문자와 누적 방문자 수를 확인할 수 있습니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.2</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>스탯 교체 탭 화면 깨짐 수정:</strong> 교체 스탯 입력 시 오른쪽 박스가 카드 밖으로 벗어나던 문제를 해결했습니다.</li>
+            <li><strong>공격력+ / 주스탯+ 입력 주의 강화:</strong> <code>i</code> 버튼 누르기 전 총 공격력·총 주스탯과 헷갈리지 않도록 안내 문구를 강조했습니다.</li>
+            <li><strong>버전 배지 &amp; 패치노트 추가:</strong> 상단 버전 배지를 눌러 업데이트 내역을 언제든 확인할 수 있습니다.</li>
+          </ul>
+        </div>
+        <div class="patch-entry">
+          <div class="patch-entry-head">
+            <span class="patch-ver">v1.1</span>
+          </div>
+          <ul class="patch-items">
+            <li><strong>스탯 효율 계산 탭 여러 스탯 순위 비교:</strong> 여러 스탯(<code>OR</code>)을 한 번에 넣어 효율이 높은 순서대로 확인할 수 있습니다.</li>
+            <li><strong>스탯 환산 탭 추가:</strong> 기준 스탯과 같은 효율을 내는 다른 스탯 수치를 모든 조합으로 한 번에 환산할 수 있습니다.</li>
+            <li><strong>초기화 메뉴 &amp; 탭 안내 정리:</strong> 현재 탭 초기화, 프리셋/전체 초기화 메뉴와 탭별 용도 안내를 추가했습니다.</li>
+          </ul>
+        </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-patch-close" type="button" class="btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="calculator-about-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="calculator-about-title">
+    <div class="modal-box long-info-modal-box">
+      <div class="modal-header-row long-modal-fixed">
+        <h2 id="calculator-about-title" class="modal-title">메키 간편계산기란?</h2>
+        <button id="btn-about-close-x" type="button" class="btn btn-sm" aria-label="닫기">×</button>
+      </div>
+      <div class="long-modal-body scroll-bounce-area">
+        <section class="about-section-card">
+          <h3>1. 입력은 최소한으로, 계산은 빠르게</h3>
+          <p>단순 스탯 효율이나 옵션 교체와 같이, 게임 중 계산기가 필요한 대부분의 상황에서는 몇 가지 현재 스탯만 있어도 충분합니다. 메키 간편계산기는 전체 프리셋을 매번 입력해야 하는 진입장벽을 줄이고 계산에 꼭 필요한 현재 스탯을 자동으로 인식하여 필수 현재 스탯만을 입력받도록 설계됐습니다.</p>
+        </section>
+        <section class="about-section-card">
+          <h3>2. 계산 과정 투명 공개</h3>
+          <p>모든 계산 결과의 계산과정을 공개하여 누구나 검증할 수 있습니다.</p>
+        </section>
+        <section class="about-section-card">
+          <h3>3. 근사 가중치로 편의성과 정확도의 균형 확보 (공격 속도, 주스탯)</h3>
+          <p>공격 속도는 스탯만으로 정확한 효율 계산이 불가능하며, 주스탯 계산을 위해 사용자에게 부스탯이나 스탯 비례 데미지까지 요구할 경우 '입력 최소화'라는 간편 계산기의 취지에 어긋날 수 있다고 판단했습니다.</p>
+          <p>이에 메키 간편계산기에서는 공격 속도 ×0.8, 주스탯 ×0.975 가중치를 적용합니다. 이 가중치 값들은 mapleidleindex v5.0 계산기를 기준으로 다양한 직업·레벨·스펙의 프리셋 5개 이상을 비교해 평균 오차가 현저하게 줄어들도록 산정한 값입니다. 이를 통해, 부스탯·직업·레벨·스킬 레벨 등의 번거로운 입력 없이도 실전 참고용으로 충분한 정확도를 제공합니다. (단, 극도로 정확한 계산이 필요한 경우에는 다른 정밀 계산기 이용을 권장합니다.)</p>
+        </section>
+        <section class="about-section-card">
+          <h3>4. 계산 미지원 스탯 (목적상 제외)</h3>
+          <ul><li>스킬 레벨</li><li>스킬 쿨타임 감소</li><li>버프 지속시간</li><li>동료 소환 지속시간</li></ul>
+          <p>위 미지원 스탯들에 대해서는 다른 정밀 계산기 이용을 추천합니다.</p>
+        </section>
+        <section class="about-section-card">
+          <h3>5. 비영리 운영</h3>
+          <p>광고 및 후원 기능은 없으며, 향후에도 도입할 예정이 없습니다.</p>
+        </section>
+      </div>
+      <div class="modal-actions long-modal-fixed">
+        <button id="btn-about-close" type="button" class="btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="scenario-guide-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="scenario-guide-title">
+    <div class="modal-box scenario-guide-modal-box">
+      <div class="modal-header-row long-modal-fixed">
+        <h2 id="scenario-guide-title" class="modal-title">활용 예시</h2>
+        <button id="btn-scenario-guide-close-x" type="button" class="btn btn-sm" aria-label="닫기">×</button>
+      </div>
+      <div class="scenario-guide-tabs long-modal-fixed" role="tablist" aria-label="탭별 활용 예시">
+        <button type="button" class="scenario-guide-tab" data-example-tab="A" role="tab">효율 계산/비교</button>
+        <button type="button" class="scenario-guide-tab" data-example-tab="C" role="tab">옵션 교체</button>
+        <button type="button" class="scenario-guide-tab" data-example-tab="D" role="tab">옵션 환산</button>
+      </div>
+      <div id="scenario-guide-content" class="scenario-guide-content long-modal-body scroll-bounce-area"></div>
+      <div class="modal-actions long-modal-fixed">
+        <button id="btn-scenario-guide-close" type="button" class="btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
