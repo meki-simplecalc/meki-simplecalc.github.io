@@ -118,6 +118,18 @@
       <button type="button" role="tab" data-tab="C" class="tab-btn" aria-selected="false"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#0ea5e9"/><path d="M7.5 10H16.5L14 7.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 14H7.5L10 16.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tab-label-full">옵션 교체</span><span class="tab-label-short">옵션 교체</span></button>
       <button type="button" role="tab" data-tab="D" class="tab-btn" aria-selected="false"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M12 6.8V17.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/><path d="M14.7 9.4C14.3 8.6 13.3 8.1 12 8.1C10.5 8.9 9.4 9.4 12 12C13.6 12.4 14.6 12.9 14.6 14C14.6 15.1 13.5 15.9 12 15.9C10.6 15.9 9.6 15.3 9.2 14.4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="tab-label-full">옵션 환산</span><span class="tab-label-short">옵션 환산</span></button>
     </nav>
+    <div id="example-mode-nav" class="tab-nav example-mode-nav hidden" role="group" aria-label="예시 체험 모드">
+      <div class="example-mode-controls">
+        <div class="example-mode-scenario-switcher">
+          <button type="button" id="btn-example-scenario-toggle" class="example-mode-scenario-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span id="example-mode-scenario-name"></span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          <div id="example-mode-scenario-list" class="example-mode-scenario-list hidden" role="listbox" aria-label="예시 시나리오 목록"></div>
+        </div>
+        <button type="button" id="btn-example-mode-exit" class="example-mode-exit-btn">체험모드 종료</button>
+      </div>
+    </div>
 
     <!-- 탭별 슬림 설명 & 용도 안내 바 -->
     <section id="tab-guide-container" class="tab-guide" aria-label="탭 설명" data-active-tab="A"></section>
@@ -128,6 +140,10 @@
         <div class="card-title-wrap">
           <span class="step-badge">1</span>
           <h2 id="step1-title" class="card-title">효율 계산 대상 스탯 입력</h2>
+          <span class="example-scenario-context hidden" data-example-scenario-context>
+            <span class="example-scenario-badge">예시</span>
+            <span class="example-scenario-name"></span>
+          </span>
         </div>
         <div class="card-header-right">
           <span id="step1-subtitle" class="card-subtitle"></span>
@@ -143,6 +159,10 @@
         <div class="card-title-wrap">
           <span class="step-badge">2</span>
           <h2 class="card-title">현재 스탯 입력</h2>
+          <span class="example-scenario-context hidden" data-example-scenario-context>
+            <span class="example-scenario-badge">예시</span>
+            <span class="example-scenario-name"></span>
+          </span>
         </div>
         <div class="card-header-right">
           <span id="step2-header-summary" class="card-subtitle">프리셋별 자동 저장 · 탭 간 연동</span>
@@ -168,6 +188,10 @@
         <div class="card-title-wrap">
           <span class="step-badge">3</span>
           <h2 class="card-title">계산 결과</h2>
+          <span class="example-scenario-context hidden" data-example-scenario-context>
+            <span class="example-scenario-badge">예시</span>
+            <span class="example-scenario-name"></span>
+          </span>
         </div>
         <div id="step3-share-actions" class="share-actions hidden">
           <button id="btn-share-text" type="button" class="btn btn-sm" title="결과 요약 텍스트 복사">📋 텍스트 복사</button>
@@ -269,8 +293,12 @@
           <button type="button" id="btn-preset-management-close-x" class="btn btn-sm" aria-label="닫기">✕</button>
         </div>
         <div id="preset-management-preset-selector" class="preset-management-preset-selector"></div>
+        <div class="preset-management-danger-zone">
+          <span>모든 프리셋과 계산 대상 입력값을 기본값으로 되돌립니다.</span>
+          <button type="button" id="btn-preset-management-reset-all" class="btn btn-sm btn-danger-outline">전체 초기화</button>
+        </div>
         <div class="preset-management-info">
-          프리셋 전체를 미리 입력할 필요는 없습니다. 계산기를 사용하며 입력한 현재 스탯이 이곳에 자동으로 저장됩니다.
+          <strong>미리 채우지 않아도 됩니다.</strong> 계산기에서 필요한 스탯과 유물만 입력하면 이곳에 자동으로 반영됩니다.
         </div>
         <div class="preset-management-tabs" role="tablist" aria-label="프리셋 관리 항목">
           <button type="button" class="preset-management-tab active" data-management-section="stats" role="tab">현재 스탯 · 구간 효율</button>
@@ -278,10 +306,6 @@
           <button type="button" class="preset-management-tab" data-management-section="code" role="tab">프리셋 공유/불러오기</button>
         </div>
         <div id="preset-management-content" class="preset-management-content preset-management-scroll scroll-bounce-area"></div>
-        <div class="preset-management-danger-zone">
-          <span>모든 프리셋과 계산 대상 입력값을 기본값으로 되돌립니다.</span>
-          <button type="button" id="btn-preset-management-reset-all" class="btn btn-sm btn-danger-outline">전체 초기화</button>
-        </div>
         <div class="modal-actions">
           <button type="button" id="btn-preset-management-close" class="btn">닫기</button>
         </div>

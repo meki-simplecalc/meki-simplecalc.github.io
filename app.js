@@ -190,6 +190,7 @@
     let sharedViewSnapshot = null;
     let temporaryExampleView = false;
     let activeExampleGuideTab = 'A';
+    let activeExampleScenario = null;
     let pendingModeSliderTransition = null;
 
     let presetIdSeq = 1;
@@ -545,6 +546,7 @@
       const copyRows = rows => rows.map(row => ({ ...row }));
       return {
         activeTab: appState.activeTab,
+        scrollY: window.scrollY,
         tabA: {
           mode: appState.tabA.mode,
           sortMode: appState.tabA.sortMode,
@@ -573,6 +575,7 @@
     function restoreLocalViewSnapshot(render = true) {
       if (!sharedViewSnapshot) return;
       const snapshot = sharedViewSnapshot;
+      const scrollY = Number.isFinite(snapshot.scrollY) ? snapshot.scrollY : window.scrollY;
       appState.activeTab = snapshot.activeTab;
       appState.tabA = snapshot.tabA;
       appState.tabB = snapshot.tabB;
@@ -585,12 +588,19 @@
       appState.relicDrawerOpen = snapshot.relicDrawerOpen;
       appState.sharedView = false;
       temporaryExampleView = false;
+      activeExampleScenario = null;
       appState.presetPanelMode = null;
       appState.presetManagementSection = 'stats';
       sharedViewSnapshot = null;
       document.getElementById('shared-view-banner').classList.add('hidden');
       history.replaceState(null, '', `${location.pathname}${location.search}`);
-      if (render) renderAll(true);
+      if (render) {
+        renderAll(true);
+        requestAnimationFrame(() => {
+          window.scrollTo(0, scrollY);
+          requestAnimationFrame(updateStickyTabState);
+        });
+      }
     }
 
     function enterSharedViewFromHash() {
@@ -600,6 +610,7 @@
         sharedViewSnapshot = captureLocalViewSnapshot();
         decodeShareLinkPayload(hash.slice(3));
         temporaryExampleView = false;
+        activeExampleScenario = null;
         appState.sharedView = true;
         return true;
       } catch (error) {
@@ -675,7 +686,9 @@
           (ringEq && (r.statId === 'basicDmg' || r.statId === 'skillDmg'))
         )
       );
-      if (hasCRFieldInTab && !currentState.critRateUnder100) {
+      const hasCritDmgTarget = activeRows.some(r => r && r.statId === 'critDmg');
+      const hasPresetCritRate = Number.isFinite(parseNum(currentStats.critRate));
+      if ((hasCRFieldInTab || (hasCritDmgTarget && hasPresetCritRate)) && !currentState.critRateUnder100) {
         return { ...currentState, critRateUnder100: true };
       }
       return currentState;
@@ -685,7 +698,9 @@
       const active = new Set();
       const ids = new Set(rows.filter(r => r && r.statId && STAT_MAP[r.statId]).map(r => r.statId));
       const rel = appState.current.relics;
+      const hasPresetCritRate = Number.isFinite(parseNum(appState.current.stats.critRate));
       const effUnder100 = appState.current.critRateUnder100 || ids.has('critRate') ||
+        (ids.has('critDmg') && hasPresetCritRate) ||
         (rel.ringOfCycle.equipped && (ids.has('basicDmg') || ids.has('skillDmg')));
 
       if (rel.helenaGloves.equipped && ids.has('atkSpeed')) active.add('helenaGloves');
@@ -725,7 +740,10 @@
             break;
           case 'critDmg':
             fields.add('critDmg');
-            if (appState.current.critRateUnder100) fields.add('critRate');
+            if (appState.current.critRateUnder100 ||
+                Number.isFinite(parseNum(appState.current.stats.critRate))) {
+              fields.add('critRate');
+            }
             break;
           case 'bossDmg': fields.add('bossDmg'); break;
           case 'normalDmg': fields.add('normalDmg'); break;
@@ -789,6 +807,55 @@
         missing.push('기본 공격 : 스킬 딜 비중');
       }
       return missing;
+    }
+
+    function getComplementaryDamageRatio(value) {
+      const parsed = parseNum(value);
+      return Number.isFinite(parsed) ? String(100 - parsed) : '';
+    }
+
+    function updateDamageRatioFromInput(input, side) {
+      const raw = input.value.trim();
+      let cleaned = sanitizeDecimalInput(raw);
+      let value = parseNum(cleaned);
+      if (raw.startsWith('-') || !Number.isFinite(value) || value < 0) {
+        input.setAttribute('aria-invalid', 'true');
+        return false;
+      }
+      if (value > 100) {
+        cleaned = '100';
+        value = 100;
+      }
+      if (input.value !== cleaned) input.value = cleaned;
+
+      const basicRatio = side === 'basic' ? cleaned : String(100 - value);
+      const skillRatio = side === 'skill' ? cleaned : String(100 - value);
+      appState.current.basicRatio = basicRatio;
+      appState.current.ratioIsUnknown = false;
+      [
+        ['input-basic-ratio', basicRatio],
+        ['management-basic-ratio', basicRatio],
+        ['input-skill-ratio', skillRatio],
+        ['management-skill-ratio', skillRatio],
+      ].forEach(([id, ratio]) => {
+        const ratioInput = document.getElementById(id);
+        if (ratioInput && ratioInput.value !== ratio) ratioInput.value = ratio;
+        ratioInput?.removeAttribute('aria-invalid');
+      });
+      document.getElementById('btn-ratio-unknown')?.classList.remove('active');
+      const unknownCheckbox = document.querySelector('[data-management-ratio-unknown]');
+      if (unknownCheckbox) unknownCheckbox.checked = false;
+      saveCurrentState();
+      updatePresetIntervalResults();
+      renderStep3();
+      return true;
+    }
+
+    function restoreInvalidDamageRatio(input, side) {
+      if (input.getAttribute('aria-invalid') !== 'true') return;
+      const basicRatio = appState.current.basicRatio ?? '50';
+      input.value = side === 'basic' ? basicRatio : getComplementaryDamageRatio(basicRatio);
+      input.removeAttribute('aria-invalid');
     }
 
     /* =========================================================================
@@ -1285,6 +1352,7 @@
         sharedViewSnapshot = captureLocalViewSnapshot();
       }
       temporaryExampleView = true;
+      activeExampleScenario = scenario;
       appState.sharedView = true;
       appState.current = normalizeCurrentState(EXAMPLE_PRESET);
       configureExampleScenario(scenario);
@@ -1302,7 +1370,8 @@
       const hasCritRate = activeRows.some(r => r && r.statId === 'critRate');
       const ringNeedsCR = appState.current.relics.ringOfCycle.equipped &&
         activeRows.some(r => r && (r.statId === 'basicDmg' || r.statId === 'skillDmg'));
-      if (!hasCritDmg || hasCritRate || ringNeedsCR) return '';
+      const hasPresetCritRate = Number.isFinite(parseNum(appState.current.stats.critRate));
+      if (!hasCritDmg || hasCritRate || ringNeedsCR || hasPresetCritRate) return '';
 
       const isOn = Boolean(appState.current.critRateUnder100);
       return `
@@ -1567,20 +1636,22 @@
 
       const activePreset = getActivePreset();
       const activePresetLabel = temporaryExampleView
-        ? '예시 체험 모드 종료'
+        ? '예시 체험 모드'
         : appState.sharedView ? '공유 보기' : activePreset.name;
       const headerPresetName = document.getElementById('header-active-preset-name');
       const headerPresetButton = document.getElementById('btn-preset-management');
       const step2ResetButton = document.getElementById('btn-step2-reset');
       if (headerPresetName) headerPresetName.textContent = activePresetLabel;
       if (headerPresetButton) {
-        headerPresetButton.classList.toggle('example-mode-exit', temporaryExampleView);
         headerPresetButton.title = temporaryExampleView
-          ? '예시 체험 모드를 종료하고 내 프리셋으로 돌아갑니다.'
+          ? '예시 시나리오를 체험 중입니다.'
           : `현재: ${activePresetLabel} · 프리셋 관리 열기`;
         headerPresetButton.setAttribute('aria-label', temporaryExampleView
-          ? '예시 체험 모드 종료'
+          ? '예시 체험 모드'
           : `현재 ${activePresetLabel} 프리셋 관리 열기`);
+        headerPresetButton.setAttribute('aria-disabled', String(temporaryExampleView));
+        headerPresetButton.tabIndex = temporaryExampleView ? -1 : 0;
+        headerPresetButton.disabled = temporaryExampleView;
       }
       if (step2ResetButton) {
         step2ResetButton.disabled = appState.sharedView || temporaryExampleView;
@@ -1747,7 +1818,7 @@
       const relevantByStat = {
         atkSpeed: ['helenaGloves', 'bottleOfEmotion'],
         critRate: ['ancientBook', 'ringOfCycle'],
-        critDmg: appState.current.critRateUnder100 ? ['ancientBook', 'ringOfCycle'] : [],
+        critDmg: getEffectiveCurrentState().critRateUnder100 ? ['ancientBook', 'ringOfCycle'] : [],
         basicDmg: ['ringOfCycle'],
         skillDmg: ['ringOfCycle'],
         dmg: ['hexNecklace'],
@@ -1784,29 +1855,30 @@
     function renderPresetManagementSelector() {
       const container = document.getElementById('preset-management-preset-selector');
       if (!container) return;
-      if (appState.sharedView) {
-        container.innerHTML = `
-          <div class="preset-management-preset-field">
-            <span>관리 대상 프리셋</span>
-            <select class="hc-input" disabled aria-label="관리 대상 프리셋">
-              <option>공유된 계산 보기</option>
-            </select>
-          </div>
-        `;
-        return;
-      }
+      const canAdd = !appState.sharedView && !temporaryExampleView && appState.presets.length < MAX_PRESETS;
+      const canDelete = !appState.sharedView && !temporaryExampleView && appState.presets.length > 1;
       container.innerHTML = `
-        <label class="preset-management-preset-field">
-          <span>관리 대상 프리셋</span>
-          <select id="preset-management-preset" class="hc-input" aria-label="관리 대상 프리셋">
-            ${appState.presets.map(preset => `
-              <option value="${escapeHTML(preset.id)}" ${preset.id === appState.activePresetId ? 'selected' : ''}>
-                ${escapeHTML(preset.name)}
-              </option>
-            `).join('')}
-          </select>
-        </label>
-        <span class="preset-management-preset-hint">선택한 프리셋이 메인 화면의 활성 프리셋으로도 적용됩니다.</span>
+        <div class="preset-management-selector-row">
+          <label class="preset-management-preset-field">
+            <span>관리 대상 프리셋</span>
+            <select id="preset-management-preset" class="hc-input" aria-label="관리 대상 프리셋" ${appState.sharedView ? 'disabled' : ''}>
+              ${appState.sharedView
+                ? '<option>공유된 계산 보기</option>'
+                : appState.presets.map(preset => `
+                    <option value="${escapeHTML(preset.id)}" ${preset.id === appState.activePresetId ? 'selected' : ''}>
+                      ${escapeHTML(preset.name)}
+                    </option>
+                  `).join('')}
+            </select>
+          </label>
+          <div class="preset-management-selector-actions">
+            <button type="button" class="btn btn-sm" data-management-preset-add ${canAdd ? '' : 'disabled'}>+ 추가</button>
+            <button type="button" class="btn btn-sm btn-danger-outline" data-management-preset-delete ${canDelete ? '' : 'disabled'}>삭제</button>
+          </div>
+        </div>
+        <span class="preset-management-preset-hint">${appState.sharedView
+          ? '공유된 계산 보기에서는 프리셋을 변경할 수 없습니다.'
+          : '선택한 프리셋이 메인 화면의 활성 프리셋으로도 적용됩니다.'}</span>
       `;
     }
 
@@ -1832,20 +1904,34 @@
               const value = appState.current.relics[relic.id] || { equipped: false, star: 0 };
               return `
                 <div class="preset-relic-row ${value.equipped ? 'equipped' : 'unequipped'}">
-                  <span class="preset-relic-image ${value.equipped ? 'equipped' : 'unequipped'}">
-                    <img src="${escapeHTML(relic.img)}" alt="${escapeHTML(relic.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                  <button
+                    type="button"
+                    class="preset-relic-toggle ${value.equipped ? 'equipped' : 'unequipped'}"
+                    data-management-relic-toggle="${relic.id}"
+                    aria-pressed="${value.equipped ? 'true' : 'false'}"
+                    ${appState.sharedView ? 'disabled' : ''}
+                  >
+                    <span class="preset-relic-image ${value.equipped ? 'equipped' : 'unequipped'}">
+                    <img src="${escapeHTML(relic.img)}" alt="" aria-hidden="true" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
                     <span class="preset-relic-image-fallback" aria-hidden="true">${relic.fallback}</span>
                   </span>
-                  <span class="preset-relic-name">${escapeHTML(relic.name)}</span>
-                  <label class="preset-relic-equip">
-                    <input type="checkbox" data-management-relic-equipped="${relic.id}" ${value.equipped ? 'checked' : ''} ${appState.sharedView ? 'disabled' : ''}>
-                    장착
-                  </label>
-                  <div class="preset-relic-awakening">
+                    <span class="preset-relic-name">${escapeHTML(relic.name)}</span>
+                    <span class="preset-relic-toggle-label">${value.equipped ? '장착' : '미장착'}</span>
+                  </button>
+                  ${value.equipped ? `
+                    <div class="preset-relic-awakening">
                     <svg class="preset-relic-star-icon" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9L12 2.8Z" fill="#fbbf24" stroke="#d97706" stroke-width="1.2" stroke-linejoin="round" />
                     </svg>
                     <span class="preset-relic-awakening-label">각성</span>
+                      <button
+                        type="button"
+                        class="relic-star-btn"
+                        data-management-relic-star-delta="${relic.id}"
+                        data-delta="-1"
+                        ${value.star <= 0 || appState.sharedView ? 'disabled' : ''}
+                        aria-label="${escapeHTML(relic.name)} 각성 감소"
+                      >−</button>
                     <input
                       type="number"
                       inputmode="numeric"
@@ -1858,8 +1944,19 @@
                       aria-label="${escapeHTML(relic.name)} 각성 단계"
                       ${!value.equipped || appState.sharedView ? 'disabled' : ''}
                     />
+                      <button
+                        type="button"
+                        class="relic-star-btn"
+                        data-management-relic-star-delta="${relic.id}"
+                        data-delta="1"
+                        ${value.star >= relic.maxStar || appState.sharedView ? 'disabled' : ''}
+                        aria-label="${escapeHTML(relic.name)} 각성 증가"
+                      >+</button>
                     <span class="preset-relic-star-unit">성</span>
                   </div>
+                  ` : `
+                    <div class="preset-relic-unequipped-hint">장착 후 각성 조절</div>
+                  `}
                 </div>
               `;
             }).join('')}
@@ -1928,7 +2025,6 @@
                 return `
                   <tr>
                     <td class="preset-stat-name-cell">
-                      <span class="preset-mobile-cell-label">스탯명</span>
                       <div class="preset-stat-name-content"><div class="preset-interval-stat-name">${escapeHTML(stat.name)}</div>${relicNote}</div>
                     </td>
                     <td class="preset-current-cell tabular-nums">
@@ -1951,8 +2047,7 @@
               }).join('')}
               <tr>
                 <td class="preset-stat-name-cell">
-                  <span class="preset-mobile-cell-label">스탯명</span>
-                  <div class="preset-stat-name-content">${escapeHTML(CURRENT_FIELD_META.monsterDefense.label)}</div>
+                  <div class="preset-stat-name-content"><div class="preset-interval-stat-name">${escapeHTML(CURRENT_FIELD_META.monsterDefense.label)}</div></div>
                 </td>
                 <td class="preset-current-cell">
                   <span class="preset-mobile-cell-label">현재 값</span>
@@ -1988,16 +2083,23 @@
               inputmode="decimal"
               class="hc-input tabular-nums"
               value="${escapeHTML(appState.current.basicRatio)}"
-              ${appState.current.ratioIsUnknown || appState.sharedView ? 'disabled' : ''}
+              ${appState.sharedView ? 'disabled' : ''}
+            />
+          </label>
+          <label class="preset-management-extra-field">
+            <span>스킬 비중 (%)</span>
+            <input
+              id="management-skill-ratio"
+              type="text"
+              inputmode="decimal"
+              class="hc-input tabular-nums"
+              value="${escapeHTML(getComplementaryDamageRatio(appState.current.basicRatio))}"
+              ${appState.sharedView ? 'disabled' : ''}
             />
           </label>
           <label class="preset-management-check">
             <input type="checkbox" data-management-ratio-unknown ${appState.current.ratioIsUnknown ? 'checked' : ''} ${appState.sharedView ? 'disabled' : ''}>
             기본 공격·스킬 비중 모름 (50:50 적용)
-          </label>
-          <label class="preset-management-check">
-            <input type="checkbox" data-management-crit-under-100 ${appState.current.critRateUnder100 ? 'checked' : ''} ${appState.sharedView ? 'disabled' : ''}>
-            크리티컬 확률 100% 미만으로 계산
           </label>
         </div>
       `;
@@ -2206,8 +2308,7 @@
       }
 
       const bVal = appState.current.basicRatio;
-      const bNum = parseNum(bVal);
-      const sVal = !Number.isNaN(bNum) ? String(Math.round((100 - bNum) * 100) / 100) : '';
+      const sVal = getComplementaryDamageRatio(bVal);
 
       let html = `<div class="current-grid">`;
 
@@ -4511,13 +4612,113 @@
       return [];
     }
 
+    function renderExampleScenarioLabels() {
+      const scenario = temporaryExampleView ? activeExampleScenario : null;
+      document.querySelectorAll('[data-example-scenario-context]').forEach(context => {
+        context.classList.toggle('hidden', !scenario);
+        const name = context.querySelector('.example-scenario-name');
+        if (name) name.textContent = scenario ? scenario.title : '';
+      });
+    }
+
+    function closeExampleScenarioList() {
+      const list = document.getElementById('example-mode-scenario-list');
+      const toggle = document.getElementById('btn-example-scenario-toggle');
+      if (!list || !toggle) return;
+      list.classList.add('hidden');
+      toggle.setAttribute('aria-expanded', 'false');
+      list.style.maxHeight = '';
+      delete list.dataset.direction;
+    }
+
+    function positionExampleScenarioList() {
+      const nav = document.getElementById('example-mode-nav');
+      const list = document.getElementById('example-mode-scenario-list');
+      if (!nav || !list || list.classList.contains('hidden')) return;
+      const rect = nav.getBoundingClientRect();
+      const roomAbove = Math.max(0, rect.top - 10);
+      const roomBelow = Math.max(0, window.innerHeight - rect.bottom - 10);
+      const desiredHeight = Math.min(list.scrollHeight, 360);
+      const direction = roomBelow >= desiredHeight || roomBelow >= roomAbove ? 'down' : 'up';
+      const availableRoom = direction === 'up' ? roomAbove : roomBelow;
+      list.dataset.direction = direction;
+      list.style.maxHeight = `${Math.max(80, Math.min(360, availableRoom))}px`;
+    }
+
+    function setExampleScenarioListOpen(open) {
+      if (!temporaryExampleView) return;
+      const list = document.getElementById('example-mode-scenario-list');
+      const toggle = document.getElementById('btn-example-scenario-toggle');
+      if (!list || !toggle) return;
+      list.classList.toggle('hidden', !open);
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) requestAnimationFrame(positionExampleScenarioList);
+      else {
+        list.style.maxHeight = '';
+        delete list.dataset.direction;
+      }
+    }
+
+    function renderExampleModeNavigation() {
+      const tabNav = document.getElementById('tab-nav');
+      const exampleNav = document.getElementById('example-mode-nav');
+      const scenarioName = document.getElementById('example-mode-scenario-name');
+      const scenarioList = document.getElementById('example-mode-scenario-list');
+      if (!tabNav || !exampleNav || !scenarioName || !scenarioList) return;
+
+      tabNav.classList.toggle('hidden', temporaryExampleView);
+      tabNav.inert = temporaryExampleView;
+      tabNav.setAttribute('aria-hidden', String(temporaryExampleView));
+      exampleNav.classList.toggle('hidden', !temporaryExampleView);
+      exampleNav.inert = !temporaryExampleView;
+      exampleNav.setAttribute('aria-hidden', String(!temporaryExampleView));
+
+      if (!temporaryExampleView || !activeExampleScenario) {
+        closeExampleScenarioList();
+        return;
+      }
+      scenarioName.textContent = activeExampleScenario.title;
+      scenarioList.innerHTML = EXAMPLE_SCENARIOS.map((scenario, index) => {
+        const tabButton = tabNav.querySelector(`.tab-btn[data-tab="${scenario.tab}"]`);
+        const tabIcon = tabButton?.querySelector('.tab-icon')?.outerHTML || '';
+        const tabName = tabButton?.querySelector('.tab-label-full')?.textContent.trim() || `탭 ${scenario.tab}`;
+        return `
+          <button
+            type="button"
+            class="example-mode-scenario-option ${scenario === activeExampleScenario ? 'active' : ''}"
+            role="option"
+            aria-selected="${scenario === activeExampleScenario}"
+            data-example-scenario-choice="${index}"
+          >
+            <span class="example-mode-scenario-tab">${tabIcon}<span>${escapeHTML(tabName)}</span></span>
+            <span class="example-mode-scenario-title">${escapeHTML(scenario.title)}</span>
+          </button>
+        `;
+      }).join('');
+      closeExampleScenarioList();
+    }
+
     function renderAll(forceStep2 = false) {
       document.body.classList.toggle('temporary-example-view', temporaryExampleView);
+      renderExampleModeNavigation();
       updateTabButtons();
       renderTabGuide();
       renderStep1();
       renderStep2(forceStep2);
       renderStep3();
+      renderExampleScenarioLabels();
+      ['step1-card', 'step2-card', 'step3-card'].forEach(id => {
+        const card = document.getElementById(id);
+        if (card) card.inert = temporaryExampleView;
+      });
+      if (temporaryExampleView) {
+        ['step1-container', 'step2-container', 'relic-bar-container'].forEach(id => {
+          document.getElementById(id)?.querySelectorAll('input, select, textarea, button').forEach(control => {
+            control.disabled = true;
+          });
+        });
+      }
+      requestAnimationFrame(updateStickyTabState);
     }
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -4526,6 +4727,54 @@
         appState.openAccordionUid = null;
         renderAll(true);
       });
+    });
+
+    const exampleModeNav = document.getElementById('example-mode-nav');
+    exampleModeNav.addEventListener('click', e => {
+      const toggle = e.target.closest('#btn-example-scenario-toggle');
+      if (toggle) {
+        const list = document.getElementById('example-mode-scenario-list');
+        setExampleScenarioListOpen(Boolean(list?.classList.contains('hidden')));
+        return;
+      }
+
+      const choice = e.target.closest('[data-example-scenario-choice]');
+      if (choice) {
+        const scenarioIndex = Number(choice.dataset.exampleScenarioChoice);
+        closeExampleScenarioList();
+        enterExampleScenario(scenarioIndex);
+        return;
+      }
+
+      if (e.target.closest('#btn-example-mode-exit')) {
+        restoreLocalViewSnapshot();
+      }
+    });
+
+    exampleModeNav.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const options = [...exampleModeNav.querySelectorAll('[data-example-scenario-choice]')];
+      const toggle = document.getElementById('btn-example-scenario-toggle');
+      if (e.target === toggle) {
+        e.preventDefault();
+        setExampleScenarioListOpen(true);
+        const firstOption = e.key === 'ArrowDown' ? options[0] : options[options.length - 1];
+        requestAnimationFrame(() => firstOption?.focus());
+        return;
+      }
+      const index = options.indexOf(e.target);
+      if (index < 0 || !options.length) return;
+      e.preventDefault();
+      const next = e.key === 'ArrowDown'
+        ? (index + 1) % options.length
+        : (index - 1 + options.length) % options.length;
+      options[next].focus();
+    });
+
+    document.addEventListener('click', e => {
+      if (temporaryExampleView && !exampleModeNav.contains(e.target)) {
+        closeExampleScenarioList();
+      }
     });
 
     // Step 1 현재 탭 입력 즉시 초기화
@@ -4818,7 +5067,6 @@
     const presetManagementContent = document.getElementById('preset-management-content');
     document.getElementById('btn-preset-management').addEventListener('click', () => {
       if (temporaryExampleView) {
-        restoreLocalViewSnapshot();
         return;
       }
       openPresetManagementModal('stats');
@@ -4828,6 +5076,49 @@
     presetManagementModal.addEventListener('click', async e => {
       if (e.target === presetManagementModal) closePresetManagementModal();
       const tab = e.target.closest('[data-management-section]');
+      if (e.target.closest('[data-management-preset-add]')) {
+        document.getElementById('btn-preset-add')?.click();
+        renderPresetManagementContent();
+        bindPresetManagementScrollAreas();
+        return;
+      }
+      if (e.target.closest('[data-management-preset-delete]')) {
+        document.getElementById('btn-preset-delete')?.click();
+        renderPresetManagementContent();
+        bindPresetManagementScrollAreas();
+        return;
+      }
+      const relicToggle = e.target.closest('[data-management-relic-toggle]');
+      if (relicToggle) {
+        if (appState.sharedView) return;
+        const relicId = relicToggle.dataset.managementRelicToggle;
+        const relicState = appState.current.relics[relicId];
+        if (!relicState) return;
+        relicState.equipped = !relicState.equipped;
+        saveCurrentState();
+        renderStep2(true);
+        renderStep3();
+        renderPresetManagementContent();
+        bindPresetManagementScrollAreas();
+        return;
+      }
+      const relicStarDelta = e.target.closest('[data-management-relic-star-delta]');
+      if (relicStarDelta) {
+        e.stopPropagation();
+        if (appState.sharedView) return;
+        const relicId = relicStarDelta.dataset.managementRelicStarDelta;
+        const relic = RELIC_MAP[relicId];
+        const relicState = appState.current.relics[relicId];
+        if (!relic || !relicState) return;
+        const delta = Number(relicStarDelta.dataset.delta);
+        relicState.star = Math.min(relic.maxStar, Math.max(0, relicState.star + delta));
+        saveCurrentState();
+        renderStep2(true);
+        renderStep3();
+        renderPresetManagementContent();
+        bindPresetManagementScrollAreas();
+        return;
+      }
       if (e.target.closest('#btn-preset-management-reset-all')) {
         if (appState.sharedView || temporaryExampleView) return;
         closePresetManagementModal();
@@ -4940,17 +5231,8 @@
         return;
       }
 
-      if (e.target.id === 'management-basic-ratio') {
-        let cleaned = sanitizeDecimalInput(e.target.value);
-        const num = parseNum(cleaned);
-        if (!Number.isNaN(num) && num > 100) cleaned = '100';
-        if (e.target.value !== cleaned) e.target.value = cleaned;
-        appState.current.basicRatio = cleaned;
-        appState.current.ratioIsUnknown = false;
-        saveCurrentState();
-        updatePresetIntervalResults();
-        renderStep2(true);
-        renderStep3();
+      if (e.target.id === 'management-basic-ratio' || e.target.id === 'management-skill-ratio') {
+        updateDamageRatioFromInput(e.target, e.target.id === 'management-basic-ratio' ? 'basic' : 'skill');
         return;
       }
 
@@ -5001,6 +5283,11 @@
       }
     });
     presetManagementModal.addEventListener('change', e => {
+      const ratioInput = e.target.closest('#management-basic-ratio, #management-skill-ratio');
+      if (ratioInput) {
+        restoreInvalidDamageRatio(ratioInput, ratioInput.id === 'management-basic-ratio' ? 'basic' : 'skill');
+        return;
+      }
       const presetSelect = e.target.closest('#preset-management-preset');
       if (presetSelect && !appState.sharedView) {
         const selectedPreset = appState.presets.find(preset => preset.id === presetSelect.value);
@@ -5040,18 +5327,6 @@
         return;
       }
 
-      const equipInput = e.target.closest('[data-management-relic-equipped]');
-      if (equipInput) {
-        const relicId = equipInput.dataset.managementRelicEquipped;
-        if (!appState.current.relics[relicId]) return;
-        appState.current.relics[relicId].equipped = equipInput.checked;
-        saveCurrentState();
-        renderStep2(true);
-        renderStep3();
-        renderPresetManagementContent();
-        bindPresetManagementScrollAreas();
-        return;
-      }
       const starInput = e.target.closest('[data-management-relic-star]');
       if (starInput) {
         const relic = RELIC_MAP[starInput.dataset.managementRelicStar];
@@ -5083,40 +5358,14 @@
         return;
       }
 
-      if (e.target.id === 'input-basic-ratio') {
-        let cleaned = sanitizeDecimalInput(e.target.value);
-        const num = parseNum(cleaned);
-        if (!Number.isNaN(num) && num > 100) cleaned = '100';
-        if (e.target.value !== cleaned) e.target.value = cleaned;
-        appState.current.basicRatio = cleaned;
-        appState.current.ratioIsUnknown = false;
-        const bNum = parseNum(cleaned);
-        const skillEl = document.getElementById('input-skill-ratio');
-        if (skillEl) {
-          skillEl.value = !Number.isNaN(bNum) ? String(Math.round((100 - bNum) * 100) / 100) : '';
-        }
-        const unkBtn = document.getElementById('btn-ratio-unknown');
-        if (unkBtn) unkBtn.classList.remove('active');
-        saveCurrentState();
-        renderStep3();
-        return;
+      if (e.target.id === 'input-basic-ratio' || e.target.id === 'input-skill-ratio') {
+        updateDamageRatioFromInput(e.target, e.target.id === 'input-basic-ratio' ? 'basic' : 'skill');
       }
-
-      if (e.target.id === 'input-skill-ratio') {
-        let cleaned = sanitizeDecimalInput(e.target.value);
-        const num = parseNum(cleaned);
-        if (!Number.isNaN(num) && num > 100) cleaned = '100';
-        if (e.target.value !== cleaned) e.target.value = cleaned;
-        const sNum = parseNum(cleaned);
-        const bStr = !Number.isNaN(sNum) ? String(Math.round((100 - sNum) * 100) / 100) : '';
-        appState.current.basicRatio = bStr;
-        appState.current.ratioIsUnknown = false;
-        const basicEl = document.getElementById('input-basic-ratio');
-        if (basicEl) basicEl.value = bStr;
-        const unkBtn = document.getElementById('btn-ratio-unknown');
-        if (unkBtn) unkBtn.classList.remove('active');
-        saveCurrentState();
-        renderStep3();
+    });
+    document.getElementById('step2-container').addEventListener('change', e => {
+      const ratioInput = e.target.closest('#input-basic-ratio, #input-skill-ratio');
+      if (ratioInput) {
+        restoreInvalidDamageRatio(ratioInput, ratioInput.id === 'input-basic-ratio' ? 'basic' : 'skill');
       }
     });
 
@@ -5648,6 +5897,13 @@
     });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
+        const scenarioList = document.getElementById('example-mode-scenario-list');
+        if (temporaryExampleView && scenarioList && !scenarioList.classList.contains('hidden')) {
+          closeExampleScenarioList();
+          document.getElementById('btn-example-scenario-toggle')?.focus();
+          e.preventDefault();
+          return;
+        }
         closeResetModal();
         closeWarningsModal();
         closeSwapApplyModal();
@@ -5924,6 +6180,7 @@
     // (3) 스크롤 시 상단 탭(A·B·C·D) 고정 + 모바일 컴팩트 변형
     const siteHeaderEl = document.querySelector('.site-header');
     const tabNavEl = document.getElementById('tab-nav');
+    const exampleModeNavEl = document.getElementById('example-mode-nav');
     const tabNavSentinelEl = document.getElementById('tab-nav-sentinel');
     let stickyTicking = false;
 
@@ -5935,16 +6192,19 @@
     }
 
     function updateStickyTabState() {
-      if (!tabNavEl || !tabNavSentinelEl) return;
+      if (!tabNavEl || !exampleModeNavEl || !tabNavSentinelEl) return;
       const headerH = updateHeaderHeightVar();
       const sentinelTop = tabNavSentinelEl.getBoundingClientRect().top;
       const isStuck = sentinelTop <= headerH + 8;
-      const changed = tabNavEl.classList.contains('is-stuck') !== isStuck;
-      tabNavEl.classList.toggle('is-stuck', isStuck);
-      if (changed) {
+      const activeNav = temporaryExampleView ? exampleModeNavEl : tabNavEl;
+      const activeChanged = activeNav.classList.contains('is-stuck') !== isStuck;
+      tabNavEl.classList.toggle('is-stuck', activeNav === tabNavEl && isStuck);
+      exampleModeNavEl.classList.toggle('is-stuck', activeNav === exampleModeNavEl && isStuck);
+      if (activeChanged && activeNav === tabNavEl) {
         updateTabSlider(false);
         requestAnimationFrame(() => updateTabSlider(false));
       }
+      positionExampleScenarioList();
     }
 
     window.addEventListener('scroll', () => {
@@ -5963,6 +6223,7 @@
       updateTabSlider(false);
       updateModeSegmentSliders();
       updateFloatingResultChip();
+      positionExampleScenarioList();
     }, { passive: true });
 
     if (document.fonts && document.fonts.ready) {
@@ -6064,6 +6325,10 @@
 
     function updateFloatingResultChip() {
       if (!floatingChipEl) return;
+      if (temporaryExampleView) {
+        floatingChipEl.classList.remove('visible', 'chip-gain', 'chip-loss');
+        return;
+      }
       const visibleNow = typeof IntersectionObserver !== 'undefined' ? isStep3Visible : checkStep3VisibilityFallback();
       const anyModalOpen = Boolean(document.querySelector('.modal-backdrop.open'));
       const preview = (!visibleNow && !anyModalOpen && lastShareData) ? buildFloatingChipContent(lastShareData) : null;

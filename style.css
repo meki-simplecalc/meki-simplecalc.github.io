@@ -299,41 +299,6 @@
       color: var(--accent);
     }
 
-    .btn-header-pill.btn-header-management.example-mode-exit {
-      max-width: none;
-      padding: 8px 12px;
-      border-color: #b45309;
-      background: #b45309;
-      color: #ffffff;
-      font-weight: 800;
-      box-shadow: 0 2px 8px rgba(180, 83, 9, 0.24);
-    }
-
-    .btn-header-pill.btn-header-management.example-mode-exit:hover {
-      border-color: #92400e;
-      background: #92400e;
-      color: #ffffff;
-    }
-
-    .btn-header-management.example-mode-exit #header-active-preset-name {
-      max-width: none;
-      overflow: visible;
-      text-overflow: clip;
-    }
-
-    .dark .btn-header-pill.btn-header-management.example-mode-exit {
-      border-color: #fbbf24;
-      background: #fbbf24;
-      color: #1c1917;
-      box-shadow: 0 2px 10px rgba(251, 191, 36, 0.22);
-    }
-
-    .dark .btn-header-pill.btn-header-management.example-mode-exit:hover {
-      border-color: #fcd34d;
-      background: #fcd34d;
-      color: #1c1917;
-    }
-
     .btn-header-pill {
       padding: 7px 13px;
       border-radius: 9999px;
@@ -749,21 +714,60 @@
     body.temporary-example-view #step1-card,
     body.temporary-example-view #step2-card,
     body.temporary-example-view #step3-card {
-      border-color: #93c5fd;
+      border-color: #d97706;
+      border-left: 4px solid #d97706;
       background:
-        linear-gradient(135deg, rgba(219, 234, 254, 0.38), transparent 62%),
+        linear-gradient(135deg, rgba(254, 243, 199, 0.5), transparent 62%),
         var(--bg-card);
-      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.1), var(--shadow-sm);
+      box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.12), var(--shadow-sm);
     }
 
     .dark body.temporary-example-view #step1-card,
     .dark body.temporary-example-view #step2-card,
     .dark body.temporary-example-view #step3-card {
-      border-color: #3b82f6;
+      border-color: #f59e0b;
+      border-left: 4px solid #f59e0b;
       background:
-        linear-gradient(135deg, rgba(30, 58, 138, 0.26), transparent 62%),
+        linear-gradient(135deg, rgba(120, 53, 15, 0.24), transparent 62%),
         var(--bg-card);
-      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.12), var(--shadow-sm);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.16), var(--shadow-sm);
+    }
+
+    .example-scenario-context {
+      display: inline-flex;
+      flex: 1 1 100%;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-width: 0;
+      padding-left: 38px;
+      color: #92400e;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .example-scenario-badge {
+      flex: 0 0 auto;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .dark .example-scenario-context {
+      color: #fde68a;
+    }
+
+    .dark .example-scenario-badge {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+    }
+
+    body.temporary-example-view .card-title-wrap {
+      flex-wrap: wrap;
     }
 
     @media (min-width: 640px) {
@@ -3103,7 +3107,215 @@
       display: none;
     }
 
+    .example-mode-nav {
+      display: block;
+      z-index: 42;
+      overflow: visible;
+    }
+
+    .example-mode-nav.hidden {
+      display: none !important;
+    }
+
+    .example-mode-nav.is-stuck {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .example-mode-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .example-mode-scenario-switcher {
+      position: relative;
+      min-width: 0;
+    }
+
+    .example-mode-scenario-trigger,
+    .example-mode-exit-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-main);
+      border-radius: 11px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .example-mode-scenario-trigger {
+      background: var(--bg-sub);
+      color: var(--text-primary);
+      text-align: left;
+    }
+
+    .example-mode-scenario-trigger:focus-visible,
+    .example-mode-exit-btn:focus-visible,
+    .example-mode-scenario-option:focus-visible {
+      outline: 2.5px solid var(--ring-focus);
+      outline-offset: 2px;
+    }
+
+    #example-mode-scenario-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .example-mode-exit-btn {
+      justify-content: center;
+      min-width: 120px;
+      border-color: #b45309;
+      background: #b45309;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .example-mode-exit-btn:hover {
+      border-color: #92400e;
+      background: #92400e;
+    }
+
+    .dark .example-mode-exit-btn {
+      border-color: #fbbf24;
+      background: #fbbf24;
+      color: #1c1917;
+    }
+
+    .dark .example-mode-exit-btn:hover {
+      border-color: #fcd34d;
+      background: #fcd34d;
+    }
+
+    .example-mode-scenario-list {
+      position: absolute;
+      z-index: 60;
+      left: 0;
+      width: min(460px, calc(100vw - 32px));
+      max-height: min(68vh, 360px);
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding: 6px;
+      border: 1px solid var(--border-main);
+      border-radius: 12px;
+      background: var(--bg-card);
+      box-shadow: var(--shadow-md);
+      overscroll-behavior: contain;
+    }
+
+    .example-mode-scenario-list.hidden {
+      display: none !important;
+    }
+
+    .example-mode-scenario-list[data-direction="down"] {
+      top: calc(100% + 8px);
+    }
+
+    .example-mode-scenario-list[data-direction="up"] {
+      bottom: calc(100% + 8px);
+    }
+
+    .example-mode-scenario-option {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      gap: 3px;
+      width: 100%;
+      min-height: 52px;
+      padding: 9px 11px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 650;
+      line-height: 1.4;
+      text-align: left;
+      white-space: normal;
+      cursor: pointer;
+    }
+
+    .example-mode-scenario-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .example-mode-scenario-tab .tab-icon,
+    .example-mode-scenario-tab .tab-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .example-mode-scenario-title {
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .example-mode-scenario-option:hover,
+    .example-mode-scenario-option.active {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .example-mode-scenario-option:hover .example-mode-scenario-tab,
+    .example-mode-scenario-option.active .example-mode-scenario-tab {
+      color: #92400e;
+    }
+
+    .dark .example-mode-scenario-option:hover,
+    .dark .example-mode-scenario-option.active {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+    }
+
+    .dark .example-mode-scenario-option:hover .example-mode-scenario-tab,
+    .dark .example-mode-scenario-option.active .example-mode-scenario-tab {
+      color: #fde68a;
+    }
+
+    body.temporary-example-view #step1-card,
+    body.temporary-example-view #step2-card,
+    body.temporary-example-view #step3-card {
+      pointer-events: none;
+    }
+
+    body.temporary-example-view #btn-preset-management {
+      pointer-events: none;
+      cursor: default;
+    }
+
+    body.temporary-example-view #btn-preset-management:disabled {
+      opacity: 1;
+    }
+
+    body.temporary-example-view #btn-return-to-my-data {
+      display: none;
+    }
+
     @media (max-width: 639px) {
+      .example-mode-controls {
+        gap: 6px;
+      }
+
+      .example-mode-exit-btn {
+        min-width: 108px;
+        padding: 8px 9px;
+        font-size: 12px;
+      }
+
       .tab-nav.is-stuck {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 4px;
@@ -3123,6 +3335,11 @@
 
       .tab-nav.is-stuck .tab-label-short {
         display: inline-block;
+      }
+
+      .example-mode-nav.is-stuck {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
       }
     }
 
@@ -3763,10 +3980,18 @@
       background: var(--bg-sub);
     }
 
+    .preset-management-selector-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
     .preset-management-info {
       flex: 0 0 auto;
       padding: 9px 11px;
       border: 1px solid var(--accent-border);
+      border-left: 4px solid var(--accent);
       border-radius: 10px;
       background: var(--accent-soft);
       color: var(--accent-text);
@@ -3776,6 +4001,8 @@
 
     .preset-management-preset-field {
       display: flex;
+      flex: 1 1 0;
+      min-width: 0;
       align-items: center;
       gap: 10px;
       color: var(--text-secondary);
@@ -3786,10 +4013,16 @@
     .preset-management-preset-field .hc-input {
       flex: 1;
       min-width: 0;
-      max-width: 420px;
+      max-width: 280px;
       padding: 7px 10px;
       color: var(--text-primary);
       font-size: 13px;
+    }
+
+    .preset-management-selector-actions {
+      display: flex;
+      flex: 0 0 auto;
+      gap: 6px;
     }
 
     .preset-management-preset-hint {
@@ -3830,11 +4063,10 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 10px;
-      border: 1px solid var(--loss-border);
-      border-radius: 10px;
-      background: var(--loss-bg);
-      color: var(--loss-text);
+      margin: 8px 0;
+      padding: 8px 2px 0;
+      border-top: 1px solid var(--loss-border);
+      color: var(--text-secondary);
       font-size: 11.5px;
       font-weight: 600;
     }
@@ -3966,6 +4198,11 @@
       font-size: 12px;
     }
 
+    .preset-management-extra-field .hc-input[aria-invalid="true"] {
+      border-color: var(--warn-border);
+      box-shadow: 0 0 0 2px var(--warn-bg);
+    }
+
     .preset-management-check input {
       accent-color: var(--accent);
     }
@@ -3975,20 +4212,24 @@
       font-weight: 700;
     }
 
-    .preset-interval-input {
-      width: 76px;
-      max-width: 80px;
-      min-height: 32px;
-      padding: 3px 4px;
-      text-align: right;
-    }
-
     .preset-interval-input-wrap {
       display: inline-flex;
       align-items: center;
       justify-content: flex-end;
       gap: 4px;
       min-width: 0;
+    }
+
+    @media (min-width: 640px) {
+      .preset-interval-input {
+        width: 76px;
+        max-width: 80px;
+        min-height: 32px;
+        padding: 3px 4px;
+        border-radius: 5px;
+        font-size: 11.5px;
+        text-align: right;
+      }
     }
 
     .preset-interval-result {
@@ -4004,14 +4245,58 @@
 
     .preset-relic-row {
       display: grid;
-      grid-template-columns: 32px minmax(0, 1fr) auto auto;
-      grid-template-areas: "image name equip awakening";
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "toggle awakening";
       align-items: center;
-      gap: 10px;
-      padding: 9px 10px;
+      gap: 8px;
+      padding: 7px;
       border: 1px solid var(--border-main);
       border-radius: 10px;
       background: var(--bg-sub);
+    }
+
+    .preset-relic-toggle {
+      display: grid;
+      grid-area: toggle;
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      grid-template-areas: "image name equip";
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+      min-height: 48px;
+      padding: 6px;
+      border: 1px solid var(--border-main);
+      border-radius: 9px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .preset-relic-toggle.equipped {
+      border-color: var(--gain-border);
+      background: var(--gain-bg);
+      color: var(--gain-text);
+    }
+
+    .preset-relic-toggle:hover {
+      border-color: var(--accent);
+    }
+
+    .preset-relic-toggle:focus-visible {
+      outline: 2.5px solid var(--ring-focus);
+      outline-offset: 2px;
+    }
+
+    .preset-relic-toggle.equipped .preset-relic-toggle-label {
+      border-color: var(--gain-border);
+      background: var(--gain-bg);
+      color: var(--gain-text);
+    }
+
+    .preset-relic-toggle:disabled {
+      cursor: not-allowed;
     }
 
     .preset-relic-image {
@@ -4056,13 +4341,29 @@
       font-weight: 700;
     }
 
-    .preset-relic-equip {
+    .preset-relic-toggle-label {
       grid-area: equip;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      min-width: 52px;
+      min-height: 28px;
+      padding: 3px 7px;
+      border: 1px solid var(--border-main);
+      border-radius: 999px;
+      background: var(--bg-card);
       color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .preset-relic-unequipped-hint {
+      grid-area: awakening;
+      color: var(--text-muted);
       font-size: 12px;
+      font-weight: 600;
+      text-align: center;
       white-space: nowrap;
     }
 
@@ -4348,24 +4649,41 @@
         align-self: flex-end;
       }
 
+      .preset-management-selector-row {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
       .preset-management-preset-field {
-        align-items: stretch;
-        flex-direction: column;
-        gap: 6px;
+        flex: 1 1 100%;
+        align-items: center;
+        flex-direction: row;
+        gap: 8px;
       }
 
       .preset-management-preset-field .hc-input {
+        flex: 1 1 auto;
         width: 100%;
         max-width: none;
       }
 
+      .preset-management-selector-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+
       .preset-relic-row {
-        grid-template-columns: 30px minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr);
         grid-template-areas:
-          "image name equip"
-          "image awakening awakening";
-        gap: 6px 8px;
+          "toggle"
+          "awakening";
+        gap: 7px;
         padding: 8px;
+      }
+
+      .preset-relic-toggle {
+        grid-template-columns: 30px minmax(0, 1fr) auto;
+        gap: 8px;
       }
 
       .preset-relic-image {
@@ -4374,7 +4692,8 @@
       }
 
       .preset-relic-awakening {
-        justify-self: end;
+        justify-self: stretch;
+        justify-content: center;
         gap: 4px;
         padding: 3px 6px;
       }
@@ -4460,6 +4779,9 @@
 
       .preset-interval-stat-name {
         white-space: normal;
+        font-size: 16px;
+        font-weight: 800;
+        line-height: 1.3;
       }
 
       .preset-interval-relic-note {
