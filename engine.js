@@ -205,6 +205,10 @@
       return Number.isFinite(n) ? n : NaN;
     }
 
+    function isMissingCurrentResult(result) {
+      return result.status === 'missing' || result.status === 'uncalculable';
+    }
+
     function formatCommaInput(rawStr) {
       const cleaned = String(rawStr).replace(/[^0-9.]/g, '');
       if (!cleaned) return '';
@@ -296,7 +300,7 @@
         const v = parseNum(r.value);
         if (!Number.isNaN(v)) {
           if (v < 0) return { status: 'error', message: `${STAT_MAP[r.statId].name} 수치는 0 이상이어야 합니다.` };
-          if (v > 0) validRemoved.push({ statId: r.statId, val: v });
+          validRemoved.push({ statId: r.statId, val: v });
         }
       }
 
@@ -305,12 +309,12 @@
         const v = parseNum(r.value);
         if (!Number.isNaN(v)) {
           if (v < 0) return { status: 'error', message: `${STAT_MAP[r.statId].name} 수치는 0 이상이어야 합니다.` };
-          if (v > 0) validAdded.push({ statId: r.statId, val: v });
+          validAdded.push({ statId: r.statId, val: v });
         }
       }
 
       if (validRemoved.length === 0 && validAdded.length === 0) {
-        return { status: 'empty', message: '계산할 스탯을 선택하고 수치를 입력해 주세요.' };
+        return { status: 'uncalculable', message: '현재 스탯 또는 계산 대상을 입력해 주세요.' };
       }
 
       const cur = currentState.stats;
@@ -798,9 +802,9 @@
       if (missingFields.length > 0) {
         const uniqueMissing = [...new Set(missingFields)];
         return {
-          status: 'missing',
+          status: 'uncalculable',
           missing: uniqueMissing,
-          message: `필수 현재 스탯을 입력해 주세요: ${uniqueMissing.join(', ')}`,
+          message: '현재 스탯 또는 계산 대상을 입력해 주세요.',
         };
       }
 
@@ -851,10 +855,14 @@
     }
 
     function calcCompositeConversion(leftRows, rightRows, currentState, mode = 'default', options = {}) {
-      const validLeft = leftRows.filter(row => row && STAT_MAP[row.statId] && parseNum(row.value) > 0);
-      const validRight = rightRows.filter(row => row && STAT_MAP[row.statId] && parseNum(row.value) > 0);
+      const validLeft = leftRows.filter(row =>
+        row && STAT_MAP[row.statId] && Number.isFinite(parseNum(row.value))
+      );
+      const validRight = rightRows.filter(row =>
+        row && STAT_MAP[row.statId] && Number.isFinite(parseNum(row.value))
+      );
       if (!validLeft.length || !validRight.length) {
-        return { status: 'invalid', reason: '평가할 옵션과 기준 옵션에 각각 유효한 스탯을 입력해 주세요.' };
+        return { status: 'uncalculable', reason: '현재 스탯 또는 계산 대상을 입력해 주세요.' };
       }
 
       const left = calculateScenario([], validLeft, currentState, mode, options);
@@ -1196,7 +1204,7 @@
           if (capSeg1 > 0) {
             const seg1MaxRes = evalCR(capSeg1);
             if (seg1MaxRes.status === 'error') return { status: 'error', label, reason: seg1MaxRes.message };
-            if (seg1MaxRes.status === 'missing') return { status: 'missing', label, missing: seg1MaxRes.missing };
+            if (isMissingCurrentResult(seg1MaxRes)) return { status: 'missing', label, missing: seg1MaxRes.missing };
             if (seg1MaxRes.status === 'ok') {
               bestRateSeg1 = Math.max(0, seg1MaxRes.mult - 1);
               if (seg1MaxRes.mult >= targetMult - 1e-12) {
@@ -1205,7 +1213,10 @@
                 for (let i = 0; i < 70; i++) {
                   const mid = (lo + hi) / 2;
                   const r = evalCR(mid);
-                  if (r.status !== 'ok') return { status: 'error', label, reason: r.message || '계산 오류' };
+                  if (r.status !== 'ok') {
+                    if (isMissingCurrentResult(r)) return { status: 'missing', label, missing: r.missing };
+                    return { status: 'error', label, reason: r.message || '계산 오류' };
+                  }
                   if (r.mult >= targetMult) hi = mid;
                   else lo = mid;
                 }
@@ -1219,7 +1230,7 @@
         const startX = Math.max(0, 100 - currCR);
         if (startX > 0) {
           const at100 = evalCR(startX);
-          if (at100.status === 'missing') return { status: 'missing', label, missing: at100.missing };
+          if (isMissingCurrentResult(at100)) return { status: 'missing', label, missing: at100.missing };
           if (at100.status === 'error') return { status: 'error', label, reason: at100.message };
           if (at100.status === 'ok' && at100.mult >= targetMult - 1e-12) {
             return { status: 'ok', label, value: startX, unit: '%' };
@@ -1233,12 +1244,13 @@
           hi = Math.max(startX + 1, 10);
           while (hi < 1e9) {
             const chk = evalCR(hi);
-            if (chk.status === 'missing') return { status: 'missing', label, missing: chk.missing };
+            if (isMissingCurrentResult(chk)) return { status: 'missing', label, missing: chk.missing };
             if (chk.status === 'error') return { status: 'error', label, reason: chk.message };
             if (chk.mult >= targetMult) break;
             hi *= 2;
           }
           const finalChk = evalCR(hi);
+          if (isMissingCurrentResult(finalChk)) return { status: 'missing', label, missing: finalChk.missing };
           if (finalChk.status !== 'ok' || finalChk.mult < targetMult) {
             return { status: 'unavail', label, reason: '현재 조건에서 도달 불가' };
           }
@@ -1246,7 +1258,7 @@
           // 순환의 고리 단독 장착 시 크확 200%(기공뎀 10스택) 상한
           const cap200 = Math.max(0, 200 - currCR);
           const at200 = cap200 > 0 ? evalCR(cap200) : { status: 'ok', mult: 1 };
-          if (at200.status === 'missing') return { status: 'missing', label, missing: at200.missing };
+          if (isMissingCurrentResult(at200)) return { status: 'missing', label, missing: at200.missing };
           if (at200.status === 'error') return { status: 'error', label, reason: at200.message };
           const maxRate = Math.max(bestRateSeg1, at200.mult - 1);
           if (at200.mult < targetMult - 1e-12) {
@@ -1262,7 +1274,7 @@
         for (let i = 0; i < 70; i++) {
           const mid = (lo + hi) / 2;
           const r = evalCR(mid);
-          if (r.status === 'missing') return { status: 'missing', label, missing: r.missing };
+          if (isMissingCurrentResult(r)) return { status: 'missing', label, missing: r.missing };
           if (r.status !== 'ok') return { status: 'error', label, reason: r.message || '계산 오류' };
           if (r.mult >= targetMult) hi = mid;
           else lo = mid;
@@ -1401,7 +1413,7 @@
         const evalAS = x => calculateScenario([], [{ statId: 'atkSpeed', value: String(x) }], currentState, 'default', options);
         const capVal = 149.999999;
         const capRes = evalAS(capVal);
-        if (capRes.status === 'missing') return { status: 'missing', label, missing: capRes.missing };
+        if (isMissingCurrentResult(capRes)) return { status: 'missing', label, missing: capRes.missing };
         if (capRes.status === 'error') return { status: 'error', label, reason: capRes.message };
         if (capRes.mult < targetMult - 1e-12) {
           return {
@@ -1416,7 +1428,10 @@
         for (let i = 0; i < 70; i++) {
           const mid = (lo + hi) / 2;
           const r = evalAS(mid);
-          if (r.status !== 'ok') return { status: 'error', label, reason: r.message || '계산 오류' };
+          if (r.status !== 'ok') {
+            if (isMissingCurrentResult(r)) return { status: 'missing', label, missing: r.missing };
+            return { status: 'error', label, reason: r.message || '계산 오류' };
+          }
           if (r.mult >= targetMult) hi = mid;
           else lo = mid;
         }

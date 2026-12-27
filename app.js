@@ -705,15 +705,13 @@
       const currentStats = Object.fromEntries(
         Object.entries(appState.current.stats || {}).map(([statId, value]) => [
           statId,
-          String(value ?? '').trim() === '' ? '0' : value,
+          value ?? '',
         ])
       );
       const currentState = {
         ...appState.current,
         stats: currentStats,
-        basicRatio: String(appState.current.basicRatio ?? '').trim() === ''
-          ? '0'
-          : appState.current.basicRatio,
+        basicRatio: appState.current.basicRatio ?? '',
       };
       const activeRows = getActiveRowsForCurrentTab();
       const ringEq = currentState.relics.ringOfCycle.equipped;
@@ -825,6 +823,18 @@
         hasAnyStat,
         onlyFinalDmg: hasAnyStat && onlyFinalDmg,
       };
+    }
+
+    function getMissingRequiredCurrentFields(rows) {
+      const required = getRequiredCurrentFields(rows);
+      const missing = required.fields.filter(key =>
+        Number.isNaN(parseNum(appState.current.stats[key]))
+      );
+      if (required.needRatio && !appState.current.ratioIsUnknown &&
+          Number.isNaN(parseNum(appState.current.basicRatio))) {
+        missing.push('기본 공격 : 스킬 딜 비중');
+      }
+      return missing;
     }
 
     /* =========================================================================
@@ -2341,7 +2351,7 @@
 
     function formatValidRowLabels(rows) {
       return rows
-        .filter(r => r && r.statId && STAT_MAP[r.statId] && parseNum(r.value) > 0)
+        .filter(r => r && r.statId && STAT_MAP[r.statId] && Number.isFinite(parseNum(r.value)))
         .map(r => formatStatWithVal(r.statId, parseNum(r.value)));
     }
 
@@ -2438,7 +2448,11 @@
     }
 
     function renderStatusBox(res) {
-      return `<div class="status-box ${res.status === 'error' ? 'error' : ''}">${res.message}</div>`;
+      const isUncalculable = ['empty', 'invalid', 'missing', 'uncalculable'].includes(res.status);
+      const message = isUncalculable
+        ? '현재 스탯 또는 계산 대상을 입력해 주세요.'
+        : res.message;
+      return `<div class="status-box ${res.status === 'error' ? 'error' : ''} ${isUncalculable ? 'uncalculable' : ''}">${message}</div>`;
     }
 
     function renderSwapApplyButtonHTML() {
@@ -2632,10 +2646,12 @@
         const candidates = composite
           ? appState.tabA.options.map(option => ({
               label: option.name,
-              rows: option.rows.filter(row => row.statId && STAT_MAP[row.statId] && parseNum(row.value) > 0),
+              rows: option.rows.filter(row =>
+                row.statId && STAT_MAP[row.statId] && Number.isFinite(parseNum(row.value))
+              ),
             })).filter(option => option.rows.length)
           : appState.tabA.rows
-              .filter(row => row.statId && STAT_MAP[row.statId] && parseNum(row.value) > 0)
+              .filter(row => row.statId && STAT_MAP[row.statId] && Number.isFinite(parseNum(row.value)))
               .map(row => ({ label: formatStatWithVal(row.statId, parseNum(row.value)), rows: [row] }));
         const allCandidateRows = candidates.flatMap(candidate => candidate.rows);
         const activeIds = new Set(allCandidateRows.map(row => row.statId));
@@ -3050,8 +3066,12 @@
          탭 D: 스탯 환산 (좌 M개 × 우 N개 병렬 그룹 환산)
       ----------------------------------------------------------------------- */
       if (appState.tabD.mode === 'composite') {
-        const leftRows = appState.tabD.compositeLeft.filter(row => row.statId && STAT_MAP[row.statId] && parseNum(row.value) > 0);
-        const rightRows = appState.tabD.compositeRight.filter(row => row.statId && STAT_MAP[row.statId] && parseNum(row.value) > 0);
+        const leftRows = appState.tabD.compositeLeft.filter(row =>
+          row.statId && STAT_MAP[row.statId] && Number.isFinite(parseNum(row.value))
+        );
+        const rightRows = appState.tabD.compositeRight.filter(row =>
+          row.statId && STAT_MAP[row.statId] && Number.isFinite(parseNum(row.value))
+        );
         if (!leftRows.length || !rightRows.length) {
           container.innerHTML = renderStatusBox({ status: 'empty', message: '평가할 옵션과 기준 옵션에 각각 유효한 스탯을 입력해 주세요.' }) + onePctRefHTML;
           updateShareActionsVisibility();
@@ -3170,7 +3190,12 @@
             });
           } else {
             const reason = conversion0.reason || conversion3.reason || left0.message || right0.message || '현재 조건에서 환산할 수 없습니다.';
-            resultRows.push({ label: mode.label, reason });
+            resultRows.push({
+              label: mode.label,
+              reason,
+              status: [conversion0, conversion3, left0, left3, right0, right3]
+                .some(result => ['missing', 'uncalculable'].includes(result.status)) ? 'missing' : 'unavail',
+            });
             formulaSections.push({
               title: `${modeTitle(mode)}③ 환산 배수 계산`,
               steps: [`환산할 수 없습니다: ${escapeHTML(reason)}`],
@@ -3182,6 +3207,12 @@
         const mismatchMessage = splitBossNormal && impossibleTargetMismatch
           ? '보스 데미지와 일반 데미지는 적용 대상이 달라 직접 환산할 수 없습니다.'
           : '';
+        if (resultRows.some(row => row.status === 'missing') &&
+            resultRows.every(row => row.status === 'missing')) {
+          container.innerHTML = renderStatusBox({ status: 'missing' });
+          updateShareActionsVisibility();
+          return;
+        }
         if (mismatchMessage) {
           formulaSections.push({
             title: '③ 환산 배수 계산',
@@ -3245,7 +3276,9 @@
         return;
       }
 
-      const validBases = appState.tabD.baseRows.filter(r => r.statId && STAT_MAP[r.statId] && parseNum(r.value) > 0);
+      const validBases = appState.tabD.baseRows.filter(r =>
+        r.statId && STAT_MAP[r.statId] && Number.isFinite(parseNum(r.value))
+      );
       const validTargets = [];
       const seenTargets = new Set();
       for (const r of appState.tabD.targetRows) {
@@ -3315,9 +3348,19 @@
 
         for (const tId of validTargets) {
           const useNeckRange = neckEq && (baseRow.statId === 'dmg' || tId === 'dmg');
-          const conv0 = calcStatForTargetRate(tId, rate0, effectiveCurrent, { necklaceStack: 0 });
+          const zeroRateMissing = rate0 === 0
+            ? getMissingRequiredCurrentFields([{ statId: tId }])
+            : [];
+          const conv0 = zeroRateMissing.length
+            ? { status: 'missing', label: REF_DISPLAY_NAMES[tId] || STAT_MAP[tId].name, missing: zeroRateMissing }
+            : calcStatForTargetRate(tId, rate0, effectiveCurrent, { necklaceStack: 0 });
+          const zeroRateMissing3 = rate3 === 0
+            ? getMissingRequiredCurrentFields([{ statId: tId }])
+            : [];
           const conv3 = useNeckRange
-            ? calcStatForTargetRate(tId, rate3, effectiveCurrent, { necklaceStack: 3 })
+            ? zeroRateMissing3.length
+              ? { status: 'missing', label: REF_DISPLAY_NAMES[tId] || STAT_MAP[tId].name, missing: zeroRateMissing3 }
+              : calcStatForTargetRate(tId, rate3, effectiveCurrent, { necklaceStack: 3 })
             : conv0;
 
           if (conv0.status === 'ok' && conv3.status === 'ok') {
@@ -4811,7 +4854,7 @@
     });
 
     document.getElementById('btn-share-copy-img').addEventListener('click', async () => {
-      if (!currentShareCanvas) return;
+      if (!currentShareCanvas || !lastShareData) return;
       if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
         setShareModalStatus('현재 브라우저에서는 이미지 직접 복사를 지원하지 않습니다. 아래 [PNG 저장] 버튼을 이용해 주세요.', true);
         return;
