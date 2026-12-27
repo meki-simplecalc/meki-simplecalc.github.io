@@ -29,7 +29,6 @@
     const STORAGE_KEY_PRESETS = 'maple_raise_dps_presets_v1';
     const STORAGE_KEY_THEME = 'maple_raise_dps_theme_v1';
     const STORAGE_KEY_BANNER = 'maple_raise_dps_banner_collapsed_v1';
-    const STORAGE_KEY_SAVED_OPTIONS = 'maple_raise_dps_saved_options_v1';
     const STORAGE_KEY_INTERVAL_DELTAS = 'maple_raise_dps_interval_deltas_v1';
     const CURRENT_STAT_KEYS = Object.keys(CURRENT_FIELD_META);
 
@@ -167,28 +166,7 @@
       return normalizeCurrentState(JSON.parse(JSON.stringify(src)));
     }
 
-    let savedOptionsStorageError = '';
     let intervalStorageError = '';
-    function loadSavedOptions() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY_SAVED_OPTIONS) || '[]');
-        if (!Array.isArray(parsed)) throw new Error('저장된 옵션 목록 형식이 올바르지 않습니다.');
-        return parsed
-          .filter(item => item && typeof item.name === 'string' && Array.isArray(item.rows))
-          .map((item, index) => ({
-            id: String(item.id || `saved_${index}`),
-            name: item.name.trim().slice(0, 40) || '저장된 옵션',
-            rows: item.rows
-              .filter(row => row && STAT_MAP[row.statId] && Number.isFinite(parseNum(row.value)) && parseNum(row.value) > 0)
-              .map(row => ({ statId: row.statId, value: String(row.value) })),
-          }))
-          .filter(item => item.rows.length > 0);
-      } catch (error) {
-        savedOptionsStorageError = '저장된 옵션을 읽지 못했습니다. 저장 데이터가 손상되었거나 브라우저 저장 공간을 사용할 수 없습니다.';
-        return [];
-      }
-    }
-
     function loadIntervalDeltas() {
       let saved = {};
       try {
@@ -203,7 +181,6 @@
       }));
     }
 
-    let savedOptions = loadSavedOptions();
     let intervalDeltas = loadIntervalDeltas();
     let intervalDeltaInputs = Object.fromEntries(STATS.map(stat => [stat.id, String(intervalDeltas[stat.id])]));
     let presetCodeInputText = '';
@@ -213,9 +190,6 @@
     let sharedViewSnapshot = null;
     let temporaryExampleView = false;
     let activeExampleGuideTab = 'A';
-    let savedOptionTarget = null;
-    let savedOptionModalMode = 'load';
-    let pendingOptionSave = null;
     let pendingModeSliderTransition = null;
 
     let presetIdSeq = 1;
@@ -298,18 +272,14 @@
       },
       tabC: {
         removed: [createRow('', '')],
-        removedOptionName: '',
         added: [createRow('', '')],
-        addedOptionName: '',
       },
       tabD: {
         mode: 'individual',
         baseRows: [createRow('', '')],
         targetRows: [createRow('', '')],
         compositeLeft: [createRow('', '')],
-        compositeLeftOptionName: '',
         compositeRight: [createRow('', '')],
-        compositeRightOptionName: '',
       },
       presets: initialPresetBundle.presets,
       activePresetId: initialPresetBundle.activePresetId,
@@ -444,15 +414,11 @@
           : serializeLinkRows(appState.tabA.rows);
       } else if (appState.activeTab === 'C') {
         payload.x = [serializeLinkRows(appState.tabC.removed), serializeLinkRows(appState.tabC.added)];
-        payload.n = [appState.tabC.removedOptionName, appState.tabC.addedOptionName];
       } else if (appState.activeTab === 'D') {
         payload.m = appState.tabD.mode === 'composite' ? 'c' : 'i';
         payload.x = payload.m === 'c'
           ? [serializeLinkRows(appState.tabD.compositeLeft), serializeLinkRows(appState.tabD.compositeRight)]
           : [serializeLinkRows(appState.tabD.baseRows), serializeLinkRows(appState.tabD.targetRows)];
-        if (payload.m === 'c') {
-          payload.n = [appState.tabD.compositeLeftOptionName, appState.tabD.compositeRightOptionName];
-        }
       }
 
       const activeRows = getActiveRowsForCurrentTab();
@@ -517,8 +483,6 @@
         if (!Array.isArray(payload.x) || payload.x.length !== 2) throw new Error('옵션 교체 데이터가 올바르지 않습니다.');
         appState.tabC.removed = decodeRows(payload.x[0]);
         appState.tabC.added = decodeRows(payload.x[1]);
-        appState.tabC.removedOptionName = typeof payload.n?.[0] === 'string' ? payload.n[0].slice(0, 40) : '';
-        appState.tabC.addedOptionName = typeof payload.n?.[1] === 'string' ? payload.n[1].slice(0, 40) : '';
       } else {
         if (!['i', 'c'].includes(payload.m) || !Array.isArray(payload.x) || payload.x.length !== 2) {
           throw new Error('옵션 환산 데이터가 올바르지 않습니다.');
@@ -529,8 +493,6 @@
           const right = decodeRows(payload.x[1]);
           appState.tabD.compositeLeft = left.length ? left : [createRow('', '')];
           appState.tabD.compositeRight = right.length ? right : [createRow('', '')];
-          appState.tabD.compositeLeftOptionName = typeof payload.n?.[0] === 'string' ? payload.n[0].slice(0, 40) : '';
-          appState.tabD.compositeRightOptionName = typeof payload.n?.[1] === 'string' ? payload.n[1].slice(0, 40) : '';
         } else {
           const base = decodeRows(payload.x[0]);
           const target = decodeRows(payload.x[1], true);
@@ -592,18 +554,14 @@
         tabB: { optionA: copyRows(appState.tabB.optionA), optionB: copyRows(appState.tabB.optionB) },
         tabC: {
           removed: copyRows(appState.tabC.removed),
-          removedOptionName: appState.tabC.removedOptionName,
           added: copyRows(appState.tabC.added),
-          addedOptionName: appState.tabC.addedOptionName,
         },
         tabD: {
           mode: appState.tabD.mode,
           baseRows: copyRows(appState.tabD.baseRows),
           targetRows: copyRows(appState.tabD.targetRows),
           compositeLeft: copyRows(appState.tabD.compositeLeft),
-          compositeLeftOptionName: appState.tabD.compositeLeftOptionName,
           compositeRight: copyRows(appState.tabD.compositeRight),
-          compositeRightOptionName: appState.tabD.compositeRightOptionName,
         },
         presets: appState.presets.map(preset => ({ ...preset, data: cloneCurrentState(preset.data) })),
         activePresetId: appState.activePresetId,
@@ -667,16 +625,12 @@
         appState.tabB.optionB = [createRow('', '')];
       } else if (tab === 'C') {
         appState.tabC.removed = [createRow('', '')];
-        appState.tabC.removedOptionName = '';
         appState.tabC.added = [createRow('', '')];
-        appState.tabC.addedOptionName = '';
       } else if (tab === 'D') {
         appState.tabD.baseRows = [createRow('', '')];
         appState.tabD.targetRows = [createRow('', '')];
         appState.tabD.compositeLeft = [createRow('', '')];
-        appState.tabD.compositeLeftOptionName = '';
         appState.tabD.compositeRight = [createRow('', '')];
-        appState.tabD.compositeRightOptionName = '';
       }
     }
 
@@ -1214,25 +1168,6 @@
       }).join('');
     }
 
-    function renderOptionNameChip(name, targetKey) {
-      if (!name) return '';
-      return `
-        <span class="option-name-chip" title="${escapeHTML(name)}">
-          <span class="option-name-chip-text">${escapeHTML(name)}</span>
-          <button type="button" class="option-name-chip-clear" data-clear-option-name="${targetKey}" aria-label="옵션명 해제" title="옵션명 해제">×</button>
-        </span>
-      `;
-    }
-
-    function renderOptionLibraryControls(targetKey) {
-      return `
-        <div class="option-library-controls">
-          <button type="button" class="btn-option-library" data-option-save="${targetKey}">저장</button>
-          <button type="button" class="btn-option-library" data-option-load="${targetKey}">불러오기</button>
-        </div>
-      `;
-    }
-
     /* =========================================================================
        8. 탭 가이드 & Step 1 렌더링 (A / B / C / D)
     ========================================================================= */
@@ -1269,7 +1204,7 @@
             <h3>${escapeHTML(scenario.title)}</h3>
             <p>${escapeHTML(scenario.description)}</p>
           </div>
-          <button type="button" class="btn btn-sm btn-accent-outline" data-example-scenario="${EXAMPLE_SCENARIOS.indexOf(scenario)}">이 예시로 계산해보기</button>
+          <button type="button" class="btn btn-sm btn-accent-outline" data-example-scenario="${EXAMPLE_SCENARIOS.indexOf(scenario)}">예시 체험해보기</button>
         </article>
       `).join('');
       content.scrollTop = 0;
@@ -1305,18 +1240,14 @@
       appState.tabB = { optionA: [createRow('', '')], optionB: [createRow('', '')] };
       appState.tabC = {
         removed: [createRow('', '')],
-        removedOptionName: '',
         added: [createRow('', '')],
-        addedOptionName: '',
       };
       appState.tabD = {
         mode: 'individual',
         baseRows: [createRow('', '')],
         targetRows: [createRow('', '')],
         compositeLeft: [createRow('', '')],
-        compositeLeftOptionName: '',
         compositeRight: [createRow('', '')],
-        compositeRightOptionName: '',
       };
 
       if (scenario.tab === 'A') {
@@ -1434,7 +1365,6 @@
                   <div class="group-header composite-option-header">
                     <input class="composite-option-name" aria-label="옵션 이름" maxlength="18" value="${escapeHTML(option.name)}" data-option-name="${option.uid}">
                     <div class="composite-option-actions">
-                      ${renderOptionLibraryControls(`A_OPT_${option.uid}`)}
                       <button type="button" class="btn-add-row ${idx % 2 ? 'green' : 'blue'}" data-list="A_OPT_${option.uid}">+ 스탯 추가</button>
                       ${appState.tabA.options.length > 1 ? `<button type="button" class="btn-remove-option" data-remove-option="${option.uid}" aria-label="옵션 삭제">삭제</button>` : ''}
                     </div>
@@ -1499,11 +1429,9 @@
             <div class="group-panel panel-red">
               <div class="group-header">
                 <div class="group-header-title-wrap">
-                  <span class="group-title title-red">빠질 스탯 (제거 · +)</span>
-                  ${renderOptionNameChip(appState.tabC.removedOptionName, 'C_REM')}
+                  <span class="group-title title-red">빠질 옵션 (현재)</span>
                 </div>
                 <div class="group-header-actions">
-                  ${renderOptionLibraryControls('C_REM')}
                   <button type="button" class="btn-add-row red" data-list="C_REM">+ 스탯 추가</button>
                 </div>
               </div>
@@ -1522,11 +1450,9 @@
             <div class="group-panel panel-green">
               <div class="group-header">
                 <div class="group-header-title-wrap">
-                  <span class="group-title title-green">추가될 스탯 (신규 · +)</span>
-                  ${renderOptionNameChip(appState.tabC.addedOptionName, 'C_ADD')}
+                  <span class="group-title title-green">추가될 옵션 (신규)</span>
                 </div>
                 <div class="group-header-actions">
-                  ${renderOptionLibraryControls('C_ADD')}
                   <button type="button" class="btn-add-row green" data-list="C_ADD">+ 스탯 추가</button>
                 </div>
               </div>
@@ -1562,10 +1488,8 @@
               <div class="group-header">
                 <div class="group-header-title-wrap">
                   <span class="group-title title-blue">평가할 옵션 (+)</span>
-                  ${renderOptionNameChip(appState.tabD.compositeLeftOptionName, 'D_COMP_LEFT')}
                 </div>
                 <div class="group-header-actions">
-                  ${renderOptionLibraryControls('D_COMP_LEFT')}
                   <button type="button" class="btn-add-row blue" data-list="D_COMP_LEFT">+ 스탯 추가</button>
                 </div>
               </div>
@@ -1577,10 +1501,8 @@
               <div class="group-header">
                 <div class="group-header-title-wrap">
                   <span class="group-title title-green">기준 옵션 (+)</span>
-                  ${renderOptionNameChip(appState.tabD.compositeRightOptionName, 'D_COMP_RIGHT')}
                 </div>
                 <div class="group-header-actions">
-                  ${renderOptionLibraryControls('D_COMP_RIGHT')}
                   <button type="button" class="btn-add-row green" data-list="D_COMP_RIGHT">+ 스탯 추가</button>
                 </div>
               </div>
@@ -1644,13 +1566,25 @@
       updateStep2CollapseUI();
 
       const activePreset = getActivePreset();
-      const activePresetLabel = temporaryExampleView ? '예시 체험' : appState.sharedView ? '공유 보기' : activePreset.name;
+      const activePresetLabel = temporaryExampleView
+        ? '예시 체험 모드 종료'
+        : appState.sharedView ? '공유 보기' : activePreset.name;
       const headerPresetName = document.getElementById('header-active-preset-name');
       const headerPresetButton = document.getElementById('btn-preset-management');
+      const step2ResetButton = document.getElementById('btn-step2-reset');
       if (headerPresetName) headerPresetName.textContent = activePresetLabel;
       if (headerPresetButton) {
-        headerPresetButton.title = `현재: ${activePresetLabel} · 프리셋 관리 열기`;
-        headerPresetButton.setAttribute('aria-label', `현재 ${activePresetLabel} 프리셋 관리 열기`);
+        headerPresetButton.classList.toggle('example-mode-exit', temporaryExampleView);
+        headerPresetButton.title = temporaryExampleView
+          ? '예시 체험 모드를 종료하고 내 프리셋으로 돌아갑니다.'
+          : `현재: ${activePresetLabel} · 프리셋 관리 열기`;
+        headerPresetButton.setAttribute('aria-label', temporaryExampleView
+          ? '예시 체험 모드 종료'
+          : `현재 ${activePresetLabel} 프리셋 관리 열기`);
+      }
+      if (step2ResetButton) {
+        step2ResetButton.disabled = appState.sharedView || temporaryExampleView;
+        step2ResetButton.title = temporaryExampleView ? '예시 체험 중에는 초기화할 수 없습니다.' : '현재 프리셋 초기화';
       }
       const canAdd = appState.presets.length < MAX_PRESETS;
       const canDelete = appState.presets.length > 1;
@@ -1712,12 +1646,6 @@
                 </div>
               </div>
             </div>
-            ${canDelete ? `
-              <div class="preset-panel-footer">
-                <span class="field-help">불필요한 프리셋은 삭제할 수 있습니다.</span>
-                <button type="button" id="btn-preset-delete" class="btn btn-sm btn-danger-outline">이 프리셋 삭제</button>
-              </div>
-            ` : ''}
           </div>
         `;
       } else if (appState.presetPanelMode === 'copy') {
@@ -1784,6 +1712,16 @@
               >
                 <span>📋 복사</span>
               </button>
+              <button
+                type="button"
+                id="btn-preset-delete"
+                class="preset-tool-btn preset-tool-delete"
+                title="${canDelete ? '선택된 프리셋 삭제' : '프리셋이 1개일 때는 삭제할 수 없습니다.'}"
+                aria-label="선택된 프리셋 삭제"
+                ${!canDelete || appState.sharedView || temporaryExampleView ? 'disabled' : ''}
+              >
+                <span>🗑 삭제</span>
+              </button>
             </div>
           </div>
 
@@ -1835,10 +1773,10 @@
         const statId = output.dataset.intervalResult;
         const result = calculateIntervalEfficiency(statId);
         output.textContent = result.text;
-        const nameCell = output.closest('tr')?.querySelector('td');
-        if (nameCell) {
+        const nameContent = output.closest('tr')?.querySelector('.preset-stat-name-content');
+        if (nameContent) {
           const stat = STAT_MAP[statId];
-          nameCell.innerHTML = `<div class="preset-interval-stat-name">${escapeHTML(stat.name)}</div>${renderIntervalRelicNote(result)}`;
+          nameContent.innerHTML = `<div class="preset-interval-stat-name">${escapeHTML(stat.name)}</div>${renderIntervalRelicNote(result)}`;
         }
       });
     }
@@ -1875,6 +1813,8 @@
     function renderPresetManagementContent() {
       const content = document.getElementById('preset-management-content');
       if (!content) return;
+      const resetAllButton = document.getElementById('btn-preset-management-reset-all');
+      if (resetAllButton) resetAllButton.disabled = appState.sharedView || temporaryExampleView;
       renderPresetManagementSelector();
       const section = appState.presetManagementSection;
       document.querySelectorAll('.preset-management-tab').forEach(button => {
@@ -1946,18 +1886,18 @@
             />
             <button type="button" class="btn btn-sm" data-preset-code-import ${appState.sharedView ? 'disabled' : ''}>불러오기</button>
           </div>
-          ${presetCodeStatus ? `<div class="saved-options-status ${presetCodeStatusError ? 'error' : ''}" role="status">${escapeHTML(presetCodeStatus)}</div>` : ''}
+          ${presetCodeStatus ? `<div class="preset-management-status ${presetCodeStatusError ? 'error' : ''}" role="status">${escapeHTML(presetCodeStatus)}</div>` : ''}
         `;
         return;
       }
 
       content.innerHTML = `
-        ${presetCodeStatus && !presetCodeStatusError ? `<div class="saved-options-status preset-import-toast" role="status">${escapeHTML(presetCodeStatus)}</div>` : ''}
+        ${presetCodeStatus && !presetCodeStatusError ? `<div class="preset-management-status preset-import-toast" role="status">${escapeHTML(presetCodeStatus)}</div>` : ''}
         <p class="preset-management-note">현재 스탯을 직접 수정할 수 있습니다. 변경 사항은 선택한 프리셋에 즉시 저장되며 구간 효율도 바로 갱신됩니다.</p>
         <div class="preset-management-actions">
         <button type="button" class="btn btn-sm" data-reset-intervals ${appState.sharedView ? 'disabled' : ''}>기준 단위 기본값 초기화</button>
         </div>
-      <div id="preset-interval-status" class="saved-options-status ${intervalStorageError ? 'error' : 'hidden'}" role="status">${escapeHTML(intervalStorageError)}</div>
+      <div id="preset-interval-status" class="preset-management-status ${intervalStorageError ? 'error' : 'hidden'}" role="status">${escapeHTML(intervalStorageError)}</div>
         <div class="preset-stats-table-wrap scroll-bounce-area">
           <table class="preset-stats-table">
             <thead>
@@ -1969,13 +1909,14 @@
                 const meta = CURRENT_FIELD_META[stat.id];
                 const intervalResult = calculateIntervalEfficiency(stat.id);
                 const relicNote = renderIntervalRelicNote(intervalResult);
+                const wideCurrentValue = stat.id === 'atkFlat';
                 const currentValue = stat.id === 'finalDmg' || !meta
                   ? '—'
                   : `<div class="preset-current-stat-wrap">
                       <input
                         type="text"
                         inputmode="${meta.isFlat ? 'numeric' : 'decimal'}"
-                        class="hc-input preset-current-stat-input tabular-nums"
+                        class="hc-input preset-current-stat-input ${wideCurrentValue ? 'preset-current-stat-input-wide' : ''} tabular-nums"
                         data-management-current-stat="${stat.id}"
                         data-flat="${meta.isFlat ? '1' : '0'}"
                         value="${escapeHTML(rawValue ?? '')}"
@@ -1986,23 +1927,39 @@
                     </div>`;
                 return `
                   <tr>
-                    <td><div class="preset-interval-stat-name">${escapeHTML(stat.name)}</div>${relicNote}</td>
-                    <td class="tabular-nums">${currentValue}</td>
-                    <td>
-                      <input type="text" inputmode="decimal" class="hc-input preset-interval-input tabular-nums" value="${escapeHTML(intervalDeltaInputs[stat.id])}" data-interval-stat="${stat.id}" aria-label="${escapeHTML(stat.name)} 기준 단위" ${appState.sharedView ? 'disabled' : ''}>
-                      ${stat.unit}
+                    <td class="preset-stat-name-cell">
+                      <span class="preset-mobile-cell-label">스탯명</span>
+                      <div class="preset-stat-name-content"><div class="preset-interval-stat-name">${escapeHTML(stat.name)}</div>${relicNote}</div>
                     </td>
-                    <td class="preset-interval-result tabular-nums" data-interval-result="${stat.id}">${intervalResult.text}</td>
+                    <td class="preset-current-cell tabular-nums">
+                      <span class="preset-mobile-cell-label">현재 값</span>
+                      ${currentValue}
+                    </td>
+                    <td class="preset-interval-cell">
+                      <span class="preset-mobile-cell-label">기준 단위</span>
+                      <div class="preset-interval-input-wrap">
+                        <input type="text" inputmode="decimal" class="hc-input preset-interval-input tabular-nums" value="${escapeHTML(intervalDeltaInputs[stat.id])}" data-interval-stat="${stat.id}" aria-label="${escapeHTML(stat.name)} 기준 단위" ${appState.sharedView ? 'disabled' : ''}>
+                        <span>${stat.unit}</span>
+                      </div>
+                    </td>
+                    <td class="preset-interval-result tabular-nums">
+                      <span class="preset-mobile-cell-label">구간 효율 (DPS +%)</span>
+                      <span class="preset-interval-result-value" data-interval-result="${stat.id}">${intervalResult.text}</span>
+                    </td>
                   </tr>
                 `;
               }).join('')}
               <tr>
-                <td>${escapeHTML(CURRENT_FIELD_META.monsterDefense.label)}</td>
-                <td>
+                <td class="preset-stat-name-cell">
+                  <span class="preset-mobile-cell-label">스탯명</span>
+                  <div class="preset-stat-name-content">${escapeHTML(CURRENT_FIELD_META.monsterDefense.label)}</div>
+                </td>
+                <td class="preset-current-cell">
+                  <span class="preset-mobile-cell-label">현재 값</span>
                   <input
                     type="text"
                     inputmode="numeric"
-                    class="hc-input preset-current-stat-input tabular-nums"
+                    class="hc-input preset-current-stat-input preset-current-stat-input-wide tabular-nums"
                     data-management-current-stat="monsterDefense"
                     data-flat="1"
                     value="${escapeHTML(appState.current.stats.monsterDefense ?? '')}"
@@ -2010,8 +1967,14 @@
                     ${appState.sharedView ? 'disabled' : ''}
                   />
                 </td>
-                <td>—</td>
-                <td>—</td>
+                <td class="preset-interval-cell">
+                  <span class="preset-mobile-cell-label">기준 단위</span>
+                  <span>—</span>
+                </td>
+                <td class="preset-interval-result">
+                  <span class="preset-mobile-cell-label">구간 효율 (DPS +%)</span>
+                  <span>—</span>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -2043,7 +2006,21 @@
     function bindPresetManagementScrollAreas() {
       const content = document.getElementById('preset-management-content');
       if (!content) return;
+      bindScrollBounceArea(content, { allowVerticalScrollChain: true });
       bindScrollBounceArea(document.querySelector('.preset-management-tabs'));
+    }
+
+    function resetPresetManagementScrollPosition() {
+      const content = document.getElementById('preset-management-content');
+      if (!content) return;
+      content.scrollTop = 0;
+      const modal = document.getElementById('preset-management-modal');
+      modal?.querySelectorAll('.preset-stats-table-wrap').forEach(area => {
+        area.scrollLeft = 0;
+        area.scrollTop = 0;
+      });
+      const tabs = modal?.querySelector('.preset-management-tabs');
+      if (tabs) tabs.scrollLeft = 0;
     }
 
     function openPresetManagementModal(section = 'stats') {
@@ -2051,6 +2028,7 @@
       if (!modal) return;
       appState.presetManagementSection = ['stats', 'relics', 'code'].includes(section) ? section : 'stats';
       renderPresetManagementContent();
+      resetPresetManagementScrollPosition();
       modal.classList.add('open');
       document.body.classList.add('preset-management-open');
       bindPresetManagementScrollAreas();
@@ -2407,8 +2385,8 @@
       return `${name ? `[${name}] ` : ''}${summary}`;
     }
 
-    function formatCompositeOptionLabel(role, name, rows) {
-      return `${role}${name ? ` [${name}]` : ''}(${formatShareStatRows(rows)})`;
+    function formatCompositeOptionLabel(role, rows) {
+      return `${role}(${formatShareStatRows(rows)})`;
     }
 
     function updateShareActionsVisibility() {
@@ -2975,10 +2953,8 @@
               equippedRelics,
               cRemoved: appState.tabC.removed.map(formatShareStatRow).filter(Boolean),
               cRemovedRows: appState.tabC.removed.map(row => ({ statId: row.statId, value: String(row.value) })),
-              cRemovedName: appState.tabC.removedOptionName,
               cAdded: appState.tabC.added.map(formatShareStatRow).filter(Boolean),
               cAddedRows: appState.tabC.added.map(row => ({ statId: row.statId, value: String(row.value) })),
-              cAddedName: appState.tabC.addedOptionName,
               cResults,
             };
           }
@@ -3028,10 +3004,8 @@
             equippedRelics,
             cRemoved: appState.tabC.removed.map(formatShareStatRow).filter(Boolean),
             cRemovedRows: appState.tabC.removed.map(row => ({ statId: row.statId, value: String(row.value) })),
-            cRemovedName: appState.tabC.removedOptionName,
             cAdded: appState.tabC.added.map(formatShareStatRow).filter(Boolean),
             cAddedRows: appState.tabC.added.map(row => ({ statId: row.statId, value: String(row.value) })),
-            cAddedName: appState.tabC.addedOptionName,
             cResults: [{
               label: '교체 후 최종 DPS 변동',
               rateText: formatPercentRange(pair.r0.ratePct, pair.r3.ratePct),
@@ -3149,13 +3123,13 @@
 
           if (left0.status === 'ok' && left3.status === 'ok') {
             formulaSections.push({
-              title: `${modeTitle(mode)}① 평가할 옵션 계산 과정${appState.tabD.compositeLeftOptionName ? ` · [${escapeHTML(appState.tabD.compositeLeftOptionName)}]` : ''}`,
+              title: `${modeTitle(mode)}① 평가할 옵션 계산 과정`,
               steps: scenarioDetailSteps(left0, left3, leftIsRange),
             });
           }
           if (right0.status === 'ok' && right3.status === 'ok') {
             formulaSections.push({
-              title: `${modeTitle(mode)}② 기준 옵션 계산 과정${appState.tabD.compositeRightOptionName ? ` · [${escapeHTML(appState.tabD.compositeRightOptionName)}]` : ''}`,
+              title: `${modeTitle(mode)}② 기준 옵션 계산 과정`,
               steps: scenarioDetailSteps(right0, right3, rightIsRange),
             });
           }
@@ -3226,7 +3200,7 @@
             : `
               <div class="composite-conversion-card">
                 <div class="composite-conversion-title">${escapeHTML(row.label || '종합 옵션 환산 결과')}</div>
-                <div class="composite-conversion-ratio composite-conversion-sentence tabular-nums">${escapeHTML(formatCompositeOptionLabel('평가 옵션', appState.tabD.compositeLeftOptionName, leftRows))}은 ${escapeHTML(formatCompositeOptionLabel('기준 옵션', appState.tabD.compositeRightOptionName, rightRows))}의 <strong>${escapeHTML(row.ratioText)}</strong>입니다.</div>
+                <div class="composite-conversion-ratio composite-conversion-sentence tabular-nums">${escapeHTML(formatCompositeOptionLabel('평가 옵션', leftRows))}은 ${escapeHTML(formatCompositeOptionLabel('기준 옵션', rightRows))}의 <strong>${escapeHTML(row.ratioText)}</strong>입니다.</div>
                 <div class="composite-conversion-summary tabular-nums">
                   <span>상세: 평가 ${row.leftRateText}${row.leftIsRange ? ' (육목 0~3 스택)' : ''} / 기준 ${row.rightRateText}${row.rightIsRange ? ' (육목 0~3 스택)' : ''}</span>
                 </div>
@@ -3256,8 +3230,6 @@
                 : shareRows,
             }],
             dComposite: {
-              leftName: appState.tabD.compositeLeftOptionName,
-              rightName: appState.tabD.compositeRightOptionName,
               leftRows: leftRows.map(row => ({ statId: row.statId, value: String(row.value) })),
               rightRows: rightRows.map(row => ({ statId: row.statId, value: String(row.value) })),
               results: resultRows,
@@ -3532,8 +3504,8 @@
           lines.push(`▶ ${blk.winnerText}`);
         });
       } else if (data.tab === 'C') {
-        const removed = formatShareNamedRows(data.cRemovedName, data.cRemovedRows);
-        const added = formatShareNamedRows(data.cAddedName, data.cAddedRows);
+        const removed = formatShareStatRows(data.cRemovedRows);
+        const added = formatShareStatRows(data.cAddedRows);
         lines.push(`• 제거: ${removed || '없음'}`);
         lines.push(`• 추가: ${added || '없음'}`);
         lines.push('');
@@ -3554,7 +3526,7 @@
                 lines.push(`• ${row.label ? `${row.label}: ` : ''}환산 불가: ${row.reason}`);
                 return;
               }
-              const sentence = `${formatCompositeOptionLabel('평가 옵션', data.dComposite.leftName, data.dComposite.leftRows)}은 ${formatCompositeOptionLabel('기준 옵션', data.dComposite.rightName, data.dComposite.rightRows)}의 ${row.ratioText}입니다.`;
+              const sentence = `${formatCompositeOptionLabel('평가 옵션', data.dComposite.leftRows)}은 ${formatCompositeOptionLabel('기준 옵션', data.dComposite.rightRows)}의 ${row.ratioText}입니다.`;
               const details = `상세: 평가 ${withStackNote(row.leftRateText, row.leftIsRange)} / 기준 ${withStackNote(row.rightRateText, row.rightIsRange)}`;
               lines.push(`• ${row.label ? `${row.label}: ` : ''}${sentence}`);
               lines.push(details);
@@ -4124,8 +4096,8 @@
           const colGap = 14;
           const colW = (innerW - colGap) / 2;
           setFont(600, 14);
-          const remTitle = `빠질 스탯 (제거)${data.cRemovedName ? ` · [${data.cRemovedName}]` : ''}`;
-          const addTitle = `추가될 스탯 (신규)${data.cAddedName ? ` · [${data.cAddedName}]` : ''}`;
+          const remTitle = '빠질 옵션 (현재)';
+          const addTitle = '추가될 옵션 (신규)';
           const remTitleLines = wrapCanvasLines(ctx, remTitle, colW - 28);
           const addTitleLines = wrapCanvasLines(ctx, addTitle, colW - 28);
           const titleLines = Math.max(remTitleLines.length, addTitleLines.length);
@@ -4268,7 +4240,7 @@
               if (rowIdx > 0) y += 10;
               const sentence = row.reason
                 ? (data.dComposite.mismatchMessage || `${row.label ? `${row.label}: ` : ''}환산 불가: ${row.reason}`)
-                : `${row.label ? `${row.label}: ` : ''}${formatCompositeOptionLabel('평가 옵션', data.dComposite.leftName, data.dComposite.leftRows)}은 ${formatCompositeOptionLabel('기준 옵션', data.dComposite.rightName, data.dComposite.rightRows)}의 ${row.ratioText}입니다.`;
+                : `${row.label ? `${row.label}: ` : ''}${formatCompositeOptionLabel('평가 옵션', data.dComposite.leftRows)}은 ${formatCompositeOptionLabel('기준 옵션', data.dComposite.rightRows)}의 ${row.ratioText}입니다.`;
               const detail = row.reason
                 ? ''
                 : `상세: 평가 ${row.leftRateText}${row.leftIsRange ? ' (육목 0~3 스택)' : ''} / 기준 ${row.rightRateText}${row.rightIsRange ? ' (육목 0~3 스택)' : ''}`;
@@ -4539,179 +4511,8 @@
       return [];
     }
 
-    function getSavedOptionTarget(targetKey) {
-      if (targetKey.startsWith('A_OPT_')) {
-        const option = appState.tabA.options.find(item => item.uid === targetKey.slice(6));
-        if (option) return { rows: option.rows, option, optionName: option.name };
-      }
-      if (targetKey === 'C_REM') return { rows: appState.tabC.removed, optionName: appState.tabC.removedOptionName };
-      if (targetKey === 'C_ADD') return { rows: appState.tabC.added, optionName: appState.tabC.addedOptionName };
-      if (targetKey === 'D_COMP_LEFT') return { rows: appState.tabD.compositeLeft, optionName: appState.tabD.compositeLeftOptionName };
-      if (targetKey === 'D_COMP_RIGHT') return { rows: appState.tabD.compositeRight, optionName: appState.tabD.compositeRightOptionName };
-      return null;
-    }
-
-    function setSavedOptionTargetName(targetKey, name) {
-      const cleanName = String(name || '').trim().slice(0, 40);
-      if (targetKey.startsWith('A_OPT_')) {
-        const option = appState.tabA.options.find(item => item.uid === targetKey.slice(6));
-        if (option) option.name = cleanName || getCompositeOptionDefaultName(appState.tabA.options.indexOf(option));
-      } else if (targetKey === 'C_REM') appState.tabC.removedOptionName = cleanName;
-      else if (targetKey === 'C_ADD') appState.tabC.addedOptionName = cleanName;
-      else if (targetKey === 'D_COMP_LEFT') appState.tabD.compositeLeftOptionName = cleanName;
-      else if (targetKey === 'D_COMP_RIGHT') appState.tabD.compositeRightOptionName = cleanName;
-    }
-
-    function setSavedOptionTargetRows(targetKey, rows, name) {
-      const optionTarget = getSavedOptionTarget(targetKey);
-      if (!optionTarget) return false;
-      const nextRows = rows.map(row => createRow(row.statId, row.value));
-      if (optionTarget.option) optionTarget.option.rows = nextRows;
-      else if (targetKey === 'C_REM') appState.tabC.removed = nextRows;
-      else if (targetKey === 'C_ADD') appState.tabC.added = nextRows;
-      else if (targetKey === 'D_COMP_LEFT') appState.tabD.compositeLeft = nextRows;
-      else if (targetKey === 'D_COMP_RIGHT') appState.tabD.compositeRight = nextRows;
-      if (typeof name === 'string') setSavedOptionTargetName(targetKey, name);
-      return true;
-    }
-
-    function setSavedOptionStatus(message, isError = false) {
-      const status = document.getElementById('saved-options-status');
-      if (!status) return;
-      status.textContent = message;
-      status.classList.toggle('error', isError);
-      status.classList.toggle('hidden', !message);
-    }
-
-    function persistSavedOptions(nextOptions) {
-      if (appState.sharedView) {
-        setSavedOptionStatus('공유된 계산 보기에서는 저장된 옵션을 변경할 수 없습니다.', true);
-        return false;
-      }
-      try {
-        localStorage.setItem(STORAGE_KEY_SAVED_OPTIONS, JSON.stringify(nextOptions));
-        savedOptions = nextOptions;
-        savedOptionsStorageError = '';
-        return true;
-      } catch (error) {
-        setSavedOptionStatus('저장된 옵션을 브라우저 저장 공간에 기록하지 못했습니다.', true);
-        return false;
-      }
-    }
-
-    function renderSavedOptionsModal() {
-      const form = document.getElementById('saved-options-save-form');
-      const list = document.getElementById('saved-options-list');
-      const title = document.getElementById('saved-options-title');
-      const duplicateActions = document.getElementById('saved-option-duplicate-actions');
-      if (!form || !list || !title || !duplicateActions) return;
-      const isSave = savedOptionModalMode === 'save';
-      title.textContent = isSave ? '옵션 저장' : '저장된 옵션 불러오기';
-      form.classList.toggle('hidden', !isSave);
-      duplicateActions.classList.toggle('hidden', !pendingOptionSave?.duplicateId);
-      list.classList.toggle('hidden', isSave);
-      list.innerHTML = isSave ? '' : savedOptions.length
-        ? savedOptions.map(option => `
-            <div class="saved-option-item">
-              <div class="saved-option-item-main">
-                <div class="saved-option-item-name">${escapeHTML(option.name)}</div>
-                <div class="saved-option-item-summary">${escapeHTML(option.rows.map(row => formatStatWithVal(row.statId, parseNum(row.value))).join(' · '))}</div>
-              </div>
-              <div class="saved-option-item-actions">
-                <button type="button" class="btn btn-sm btn-accent-outline" data-saved-option-load="${escapeHTML(option.id)}">불러오기</button>
-                <button type="button" class="btn btn-sm btn-danger-outline" data-saved-option-delete="${escapeHTML(option.id)}">삭제</button>
-              </div>
-            </div>
-          `).join('')
-        : '<div class="empty-slot">저장된 옵션이 없습니다.</div>';
-      if (savedOptionsStorageError) setSavedOptionStatus(savedOptionsStorageError, true);
-    }
-
-    function openSavedOptionsModal(mode, targetKey) {
-      const modal = document.getElementById('saved-options-modal');
-      const target = getSavedOptionTarget(targetKey);
-      if (!modal || !target) return;
-      savedOptionModalMode = mode;
-      savedOptionTarget = targetKey;
-      pendingOptionSave = null;
-      if (mode === 'save' && appState.sharedView) {
-        setSavedOptionStatus('공유된 계산 보기에서는 저장된 옵션을 변경할 수 없습니다.', true);
-        renderSavedOptionsModal();
-        modal.classList.add('open');
-        return;
-      }
-      setSavedOptionStatus(savedOptionsStorageError, Boolean(savedOptionsStorageError));
-      if (mode === 'save') {
-        const validRows = target.rows
-          .filter(row => row && STAT_MAP[row.statId] && Number.isFinite(parseNum(row.value)) && parseNum(row.value) > 0)
-          .map(row => ({ statId: row.statId, value: String(row.value) }));
-        if (!validRows.length) {
-          setSavedOptionStatus('저장할 유효한 스탯 행이 최소 1개 필요합니다.', true);
-        } else {
-          const defaultName = target.optionName || formatShareStatRows(validRows).slice(0, 2).join(' · ');
-          pendingOptionSave = { targetKey, rows: validRows };
-          document.getElementById('saved-option-name').value = defaultName.slice(0, 40);
-        }
-      }
-      renderSavedOptionsModal();
-      modal.classList.add('open');
-      bindScrollBounceArea(document.getElementById('saved-options-list'));
-      updateFloatingResultChip();
-    }
-
-    function closeSavedOptionsModal() {
-      const modal = document.getElementById('saved-options-modal');
-      if (modal) modal.classList.remove('open');
-      pendingOptionSave = null;
-      updateFloatingResultChip();
-    }
-
-    function saveOptionWithName(name, overwriteId = '') {
-      if (!pendingOptionSave) return false;
-      const cleanName = String(name || '').trim().slice(0, 40);
-      if (!cleanName) {
-        setSavedOptionStatus('옵션 이름을 입력해 주세요.', true);
-        return false;
-      }
-      const existing = savedOptions.find(option => option.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase());
-      if (existing && existing.id !== overwriteId) {
-        pendingOptionSave.name = cleanName;
-        pendingOptionSave.duplicateId = existing.id;
-        setSavedOptionStatus('같은 이름이 이미 있습니다. 덮어쓰거나 다른 이름을 입력해 주세요.', true);
-        renderSavedOptionsModal();
-        return false;
-      }
-      const nextOptions = overwriteId
-        ? savedOptions.map(option => option.id === overwriteId
-            ? { ...option, name: cleanName, rows: pendingOptionSave.rows.map(row => ({ ...row })) }
-            : option)
-        : [...savedOptions, {
-            id: `saved_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
-            name: cleanName,
-            rows: pendingOptionSave.rows.map(row => ({ ...row })),
-          }];
-      if (!persistSavedOptions(nextOptions)) return false;
-      const targetKey = pendingOptionSave.targetKey;
-      setSavedOptionTargetName(targetKey, cleanName);
-      pendingOptionSave = null;
-      renderAll(true);
-      setSavedOptionStatus(`“${cleanName}” 옵션을 저장했습니다.`);
-      renderSavedOptionsModal();
-      return true;
-    }
-
-    function loadSavedOptionById(id) {
-      const option = savedOptions.find(item => item.id === id);
-      if (!option || !savedOptionTarget) return;
-      if (!setSavedOptionTargetRows(savedOptionTarget, option.rows, option.name)) {
-        setSavedOptionStatus('대상 입력 영역을 찾지 못했습니다. 다시 시도해 주세요.', true);
-        return;
-      }
-      closeSavedOptionsModal();
-      renderAll(true);
-    }
-
     function renderAll(forceStep2 = false) {
+      document.body.classList.toggle('temporary-example-view', temporaryExampleView);
       updateTabButtons();
       renderTabGuide();
       renderStep1();
@@ -4883,24 +4684,6 @@
 
     // Step 1 클릭 이벤트 위임 (아코디언 · 스탯 선택 · 행 추가/삭제 · 맞바꾸기 · 크확 100% 미만 토글)
     document.getElementById('step1-container').addEventListener('click', e => {
-      const saveOptionBtn = e.target.closest('[data-option-save]');
-      if (saveOptionBtn) {
-        openSavedOptionsModal('save', saveOptionBtn.dataset.optionSave);
-        return;
-      }
-      const loadOptionBtn = e.target.closest('[data-option-load]');
-      if (loadOptionBtn) {
-        openSavedOptionsModal('load', loadOptionBtn.dataset.optionLoad);
-        return;
-      }
-
-      const clearOptionNameBtn = e.target.closest('[data-clear-option-name]');
-      if (clearOptionNameBtn) {
-        setSavedOptionTargetName(clearOptionNameBtn.dataset.clearOptionName, '');
-        renderAll(true);
-        return;
-      }
-
       const modeBtn = e.target.closest('[data-mode-target]');
       if (modeBtn) {
         const target = modeBtn.dataset.modeTarget;
@@ -4939,9 +4722,6 @@
         const tmp = appState.tabC.removed;
         appState.tabC.removed = appState.tabC.added;
         appState.tabC.added = tmp;
-        const tmpName = appState.tabC.removedOptionName;
-        appState.tabC.removedOptionName = appState.tabC.addedOptionName;
-        appState.tabC.addedOptionName = tmpName;
         appState.openAccordionUid = null;
         renderStep1();
         renderStep2();
@@ -5034,50 +4814,13 @@
       renderStep3();
     });
 
-    const savedOptionsModal = document.getElementById('saved-options-modal');
-    document.getElementById('btn-saved-options-close').addEventListener('click', closeSavedOptionsModal);
-    document.getElementById('btn-saved-options-close-x').addEventListener('click', closeSavedOptionsModal);
-    savedOptionsModal.addEventListener('click', e => {
-      if (e.target === savedOptionsModal) closeSavedOptionsModal();
-      const loadBtn = e.target.closest('[data-saved-option-load]');
-      if (loadBtn) {
-        loadSavedOptionById(loadBtn.dataset.savedOptionLoad);
-        return;
-      }
-      const deleteBtn = e.target.closest('[data-saved-option-delete]');
-      if (deleteBtn) {
-        const nextOptions = savedOptions.filter(option => option.id !== deleteBtn.dataset.savedOptionDelete);
-        if (persistSavedOptions(nextOptions)) {
-          setSavedOptionStatus('저장된 옵션을 삭제했습니다.');
-          renderSavedOptionsModal();
-        }
-      }
-    });
-    document.getElementById('btn-saved-option-save').addEventListener('click', () => {
-      saveOptionWithName(document.getElementById('saved-option-name').value);
-    });
-    document.getElementById('btn-saved-option-overwrite').addEventListener('click', () => {
-      if (!pendingOptionSave?.duplicateId) return;
-      saveOptionWithName(
-        document.getElementById('saved-option-name').value,
-        pendingOptionSave.duplicateId
-      );
-    });
-    document.getElementById('btn-saved-option-save-new').addEventListener('click', () => {
-      if (!pendingOptionSave) return;
-      pendingOptionSave.duplicateId = '';
-      saveOptionWithName(document.getElementById('saved-option-name').value);
-    });
-    document.getElementById('saved-option-name').addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        document.getElementById('btn-saved-option-save').click();
-      }
-    });
-
     const presetManagementModal = document.getElementById('preset-management-modal');
     const presetManagementContent = document.getElementById('preset-management-content');
     document.getElementById('btn-preset-management').addEventListener('click', () => {
+      if (temporaryExampleView) {
+        restoreLocalViewSnapshot();
+        return;
+      }
       openPresetManagementModal('stats');
     });
     document.getElementById('btn-preset-management-close').addEventListener('click', closePresetManagementModal);
@@ -5085,12 +4828,18 @@
     presetManagementModal.addEventListener('click', async e => {
       if (e.target === presetManagementModal) closePresetManagementModal();
       const tab = e.target.closest('[data-management-section]');
+      if (e.target.closest('#btn-preset-management-reset-all')) {
+        if (appState.sharedView || temporaryExampleView) return;
+        closePresetManagementModal();
+        openResetModal('all');
+        return;
+      }
       if (tab) {
         appState.presetManagementSection = tab.dataset.managementSection;
         renderPresetManagementContent();
-        presetManagementContent.scrollTop = 0;
-        presetManagementContent.querySelectorAll('.scroll-bounce-area').forEach(area => { area.scrollTop = 0; });
+        resetPresetManagementScrollPosition();
         bindPresetManagementScrollAreas();
+        requestAnimationFrame(resetPresetManagementScrollPosition);
         return;
       }
       if (e.target.closest('[data-reset-intervals]')) {
@@ -5479,10 +5228,11 @@
       }
 
       if (e.target.closest('#btn-preset-delete')) {
-        if (appState.presets.length <= 1) return;
+        if (appState.presets.length <= 1 || temporaryExampleView) return;
         const idx = appState.presets.findIndex(p => p.id === appState.activePresetId);
         if (idx !== -1) {
           const removedName = appState.presets[idx].name;
+          if (!window.confirm(`[${removedName}] 프리셋을 삭제할까요?`)) return;
           appState.presets.splice(idx, 1);
           const nextPreset = appState.presets[Math.max(0, idx - 1)] || appState.presets[0];
           appState.activePresetId = nextPreset.id;
@@ -5685,7 +5435,7 @@
     });
 
     /* =========================================================================
-       12. 테마 토글, 초기화 드롭다운/모달, 패치노트 모달
+       12. 테마 토글, 초기화 모달, 패치노트 모달
     ========================================================================= */
     function applyTheme(theme) {
       const isDark = theme === 'dark';
@@ -5708,27 +5458,7 @@
       applyTheme(isDark ? 'light' : 'dark');
     });
 
-    // 초기화 드롭다운
-    const btnResetMenu = document.getElementById('btn-reset-menu');
-    const resetDropdown = document.getElementById('reset-dropdown');
-    function closeResetDropdown() {
-      resetDropdown.classList.remove('open');
-      btnResetMenu.setAttribute('aria-expanded', 'false');
-    }
-
-    btnResetMenu.addEventListener('click', e => {
-      e.stopPropagation();
-      if (temporaryExampleView) {
-        restoreLocalViewSnapshot();
-        return;
-      }
-      const willOpen = !resetDropdown.classList.contains('open');
-      resetDropdown.classList.toggle('open', willOpen);
-      btnResetMenu.setAttribute('aria-expanded', String(willOpen));
-    });
-
     document.addEventListener('click', e => {
-      if (!e.target.closest('.dropdown-wrap')) closeResetDropdown();
       if (appState.openAccordionUid !== null) {
         const openRow = e.target.closest(`.stat-row[data-uid="${appState.openAccordionUid}"]`);
         if (!openRow) {
@@ -5744,7 +5474,6 @@
     const modalDescEl = document.getElementById('modal-desc');
 
     function openResetModal(mode) {
-      closeResetDropdown();
       appState.pendingResetMode = mode;
       const activePreset = getActivePreset();
       if (mode === 'all') {
@@ -5752,7 +5481,7 @@
         modalDescEl.textContent = '모든 탭(효율 계산/비교 · 옵션 교체 · 옵션 환산)의 계산 대상 입력값과 저장된 전체 프리셋(스탯·유물)을 전부 초기화할까요?';
       } else {
         modalTitleEl.textContent = '현재 프리셋 초기화';
-        modalDescEl.textContent = `현재 선택된 [${activePreset.name}] 프리셋의 스탯 수치와 장착 유물 설정을 초기화할까요?`;
+        modalDescEl.textContent = `현재 선택된 [${activePreset.name}] 프리셋의 현재 스탯, 공격·스킬 비중, 관련 옵션과 유물 설정을 기본값으로 초기화할까요?`;
       }
       resetModal.classList.add('open');
       updateFloatingResultChip();
@@ -5763,8 +5492,10 @@
       updateFloatingResultChip();
     }
 
-    document.getElementById('btn-reset-current').addEventListener('click', () => openResetModal('current'));
-    document.getElementById('btn-reset-all').addEventListener('click', () => openResetModal('all'));
+    document.getElementById('btn-step2-reset').addEventListener('click', () => {
+      if (appState.sharedView || temporaryExampleView) return;
+      openResetModal('current');
+    });
     document.getElementById('btn-modal-cancel').addEventListener('click', closeResetModal);
     resetModal.addEventListener('click', e => {
       if (e.target === resetModal) closeResetModal();
@@ -5922,11 +5653,9 @@
         closeSwapApplyModal();
         closePatchNotesModal();
         closeShareImageModal();
-        closeSavedOptionsModal();
         closePresetManagementModal();
         closeCalculatorAboutModal();
         closeScenarioGuideModal();
-        closeResetDropdown();
         if (appState.presetPanelMode) {
           appState.presetPanelMode = null;
           appState.presetNameAccordionOpen = false;
@@ -5949,7 +5678,7 @@
       wrap.classList.toggle('has-more-bottom', hasMore);
     }
 
-    function bindScrollBounceArea(panel) {
+    function bindScrollBounceArea(panel, { allowVerticalScrollChain = false } = {}) {
       if (!panel || panel.dataset.bounceBound === '1') return;
       panel.dataset.bounceBound = '1';
       let resetTimer = null;
@@ -5973,6 +5702,9 @@
         const canScrollY = panel.scrollHeight > panel.clientHeight + 1;
         const canScrollX = panel.scrollWidth > panel.clientWidth + 1;
         const useY = canScrollY && (!canScrollX || Math.abs(event.deltaY) >= Math.abs(event.deltaX));
+        const target = event.target instanceof Element ? event.target : null;
+        if (allowVerticalScrollChain && useY &&
+            target?.closest('input, textarea, select, .preset-stats-table-wrap')) return;
         const delta = useY ? event.deltaY : event.deltaX;
         const canScroll = useY ? canScrollY : canScrollX;
         if (!canScroll) return;
@@ -6005,6 +5737,9 @@
         const deltaX = event.touches[0].clientX - touchStartX;
         const useY = panel.scrollHeight > panel.clientHeight + 1 &&
           (panel.scrollWidth <= panel.clientWidth + 1 || Math.abs(deltaY) >= Math.abs(deltaX));
+        const target = event.target instanceof Element ? event.target : null;
+        if (allowVerticalScrollChain && useY &&
+            target?.closest('input, textarea, select, .preset-stats-table-wrap')) return;
         const delta = useY ? deltaY : deltaX;
         const canScroll = useY
           ? panel.scrollHeight > panel.clientHeight + 1
