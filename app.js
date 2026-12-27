@@ -2043,7 +2043,6 @@
     function bindPresetManagementScrollAreas() {
       const content = document.getElementById('preset-management-content');
       if (!content) return;
-      content.querySelectorAll('.preset-stats-table-wrap').forEach(bindScrollBounceArea);
       bindScrollBounceArea(document.querySelector('.preset-management-tabs'));
     }
 

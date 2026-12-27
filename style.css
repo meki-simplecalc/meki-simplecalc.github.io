@@ -3836,7 +3836,8 @@
 
     .preset-stats-table-wrap {
       overflow-x: auto;
-      overscroll-behavior: contain;
+      overscroll-behavior-x: contain;
+      overscroll-behavior-y: auto;
       -webkit-overflow-scrolling: touch;
     }
 
