@@ -252,7 +252,6 @@
       openAccordionUid: null,
       formulaOpen: false,
       step2Collapsed: false,
-      relicDrawerOpen: false,
       presetPanelMode: null, // null | 'rename' | 'copy'
       presetNameAccordionOpen: false,
       presetToastMsg: '',
@@ -568,7 +567,6 @@
         presets: appState.presets.map(preset => ({ ...preset, data: cloneCurrentState(preset.data) })),
         activePresetId: appState.activePresetId,
         step2Collapsed: appState.step2Collapsed,
-        relicDrawerOpen: appState.relicDrawerOpen,
       };
     }
 
@@ -585,7 +583,6 @@
       appState.activePresetId = snapshot.activePresetId;
       appState.current = getActivePreset().data;
       appState.step2Collapsed = snapshot.step2Collapsed;
-      appState.relicDrawerOpen = snapshot.relicDrawerOpen;
       appState.sharedView = false;
       temporaryExampleView = false;
       activeExampleScenario = null;
@@ -1346,9 +1343,7 @@
     function enterExampleScenario(scenarioIndex) {
       const scenario = EXAMPLE_SCENARIOS[scenarioIndex];
       if (!scenario) return;
-      if (!temporaryExampleView && !appState.sharedView) {
-        sharedViewSnapshot = captureLocalViewSnapshot();
-      } else if (!sharedViewSnapshot) {
+      if (sharedViewSnapshot === null) {
         sharedViewSnapshot = captureLocalViewSnapshot();
       }
       temporaryExampleView = true;
@@ -1933,12 +1928,11 @@
                         aria-label="${escapeHTML(relic.name)} 각성 감소"
                       >−</button>
                     <input
-                      type="number"
+                      type="text"
                       inputmode="numeric"
+                      pattern="[0-9]*"
+                      maxlength="2"
                       class="hc-input preset-relic-star"
-                      min="0"
-                      max="${relic.maxStar}"
-                      step="1"
                       value="${value.star}"
                       data-management-relic-star="${relic.id}"
                       aria-label="${escapeHTML(relic.name)} 각성 단계"
@@ -2177,57 +2171,16 @@
       );
       const relevantRelicSet = new Set(relevantRelicIds);
       const relState = appState.current.relics;
-      const equippedRelics = RELICS.filter(r => relevantRelicSet.has(r.id) && relState[r.id] && relState[r.id].equipped);
-      const isOpen = appState.relicDrawerOpen;
-
-      const chipsHTML = relevantRelicIds.length === 0
-        ? `<span class="relic-bar-empty">현재 입력 스탯에 관련된 유물 없음</span>`
-        : equippedRelics.length === 0
-        ? `<span class="relic-bar-empty">관련 유물 미장착</span>`
-        : `<div class="relic-chips">
-            ${equippedRelics.map(r => {
-              const st = relState[r.id];
-              const isAct = activeRelicIds.has(r.id);
-              return `
-                <span class="relic-chip ${isAct ? 'active-effect' : ''}" data-relic-chip="${r.id}" title="${r.name} ⭐${st.star}${isAct ? ' (현재 계산 반영중)' : ''}">
-                  <span class="relic-chip-icon">
-                    <img src="${r.img}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';" />
-                    <span style="display:none;">${r.fallback}</span>
-                  </span>
-                  <span>${r.shortName}</span>
-                  <span class="relic-chip-star">⭐${st.star}</span>
-                </span>
-              `;
-            }).join('')}
-          </div>`;
 
       container.innerHTML = `
         <div class="relic-section">
-          <div class="relic-bar-head">
-            <button
-              type="button"
-              id="btn-toggle-relic-drawer"
-              class="relic-bar-toggle ${isOpen ? 'open' : ''}"
-              aria-expanded="${isOpen ? 'true' : 'false'}"
-            >
-              <div class="relic-bar-left">
-                <span class="relic-bar-label">장착 유물</span>
-                ${chipsHTML}
-              </div>
-              <span class="relic-bar-right">
-                <span>${isOpen ? '접기' : '설정'}</span>
-                <svg fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </span>
-            </button>
-            <button type="button" id="btn-open-all-relic-settings" class="relic-management-link">전체 유물 설정</button>
-          </div>
-
-          <div class="relic-drawer ${isOpen ? 'open' : ''}">
+          <div class="relic-drawer">
+            <div class="relic-drawer-header">
+              <p class="relic-drawer-help">현재 입력 스탯에 관련된 유물만 표시합니다. 장착 여부와 <strong>⭐ 각성</strong>을 조절하세요.</p>
+              <button type="button" id="btn-open-all-relic-settings" class="relic-management-link">전체 유물 설정</button>
+            </div>
             ${relevantRelicIds.length
-              ? `<p class="relic-drawer-help">현재 입력 스탯에 관련된 유물만 표시합니다. 장착 여부와 <strong>⭐ 각성</strong>을 조절하세요.</p>
-            <div class="relic-grid">
+              ? `<div class="relic-grid">
               ${RELICS.filter(relic => relevantRelicSet.has(relic.id)).map(r => {
                 const st = relState[r.id] || { equipped: false, star: 0 };
                 const isAct = st.equipped && activeRelicIds.has(r.id);
@@ -2442,15 +2395,15 @@
       critRate: '크확',
       critDmg: '크뎀',
       dmg: '데미지',
-      dmgAmp: '데미지 증폭',
-      basicDmg: '기본 공격 데미지',
-      skillDmg: '스킬 데미지',
+      dmgAmp: '뎀증',
+      basicDmg: '기공뎀',
+      skillDmg: '스킬뎀',
       defPen: '방어관통력',
-      bossDmg: '보스 몬스터 데미지',
-      normalDmg: '일반 몬스터 데미지',
-      minDmg: '최소 데미지 배율',
-      maxDmg: '최대 데미지 배율',
-      finalDmg: '최종 데미지',
+      bossDmg: '보뎀',
+      normalDmg: '일뎀',
+      minDmg: '최소뎀',
+      maxDmg: '최대뎀',
+      finalDmg: '최종뎀',
     };
 
     function formatShareStatRow(row) {
@@ -2701,6 +2654,79 @@
             </div>
           </div>
           ${winnerHTML}
+        </div>
+      `;
+    }
+
+    function renderSwapOptionItemsHTML(rows) {
+      const options = (Array.isArray(rows) ? rows : []).map(formatShareStatRow).filter(Boolean);
+      if (!options.length) return '없음';
+      return `
+        <div class="swap-summary-options">
+          ${options.map((option, index) => `
+            <span class="swap-summary-stat">
+              ${escapeHTML(option)}${index < options.length - 1 ? '<span class="swap-summary-separator" aria-hidden="true"> · </span>' : ''}
+            </span>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderSwapSummaryHTML(rateText, rateClass = '', appliedRelicsHTML = '') {
+      return `
+        <div class="swap-summary-grid">
+          <div class="swap-summary-part">
+            <div class="swap-summary-title loss-title">빠질 옵션</div>
+            <div class="swap-summary-value">${renderSwapOptionItemsHTML(appState.tabC.removed)}</div>
+          </div>
+          <div class="swap-summary-part">
+            <div class="swap-summary-title gain-title">추가될 옵션</div>
+            <div class="swap-summary-value">${renderSwapOptionItemsHTML(appState.tabC.added)}</div>
+          </div>
+          <div class="swap-summary-part swap-summary-result ${rateClass}">
+            <div class="swap-summary-title">교체 후 DPS 변동</div>
+            <div class="swap-summary-value tabular-nums ${rateClass ? `text-${rateClass}` : ''}">
+              ${escapeHTML(rateText)}
+            </div>
+            ${appliedRelicsHTML}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSwapSplitSummaryHTML(pairBoss, pairNorm, commonRelicsHTML) {
+      const renderResult = (title, pair) => {
+        const isValid = pair.r0.status === 'ok';
+        const rateClass = isValid ? getRateBoxClassRange(pair.r0.ratePct, pair.r3.ratePct) : 'loss';
+        const rateColorClass = isValid ? getRateColorClassRange(pair.r0.ratePct, pair.r3.ratePct) : 'text-loss';
+        const rateText = isValid
+          ? formatPercentRange(pair.r0.ratePct, pair.r3.ratePct)
+          : escapeHTML(pair.r0.message);
+        return `
+          <div class="swap-split-result ${rateClass}">
+            <div class="swap-split-result-title">${title}</div>
+            <div class="swap-split-result-value tabular-nums ${rateColorClass}">${rateText}</div>
+          </div>
+        `;
+      };
+
+      return `
+        <div class="swap-split-card">
+          <div class="swap-common-options">
+            <div class="swap-common-option">
+              <div class="swap-summary-title loss-title">빠질 옵션</div>
+              <div class="swap-summary-value">${renderSwapOptionItemsHTML(appState.tabC.removed)}</div>
+            </div>
+            <div class="swap-common-option">
+              <div class="swap-summary-title gain-title">추가될 옵션</div>
+              <div class="swap-summary-value">${renderSwapOptionItemsHTML(appState.tabC.added)}</div>
+            </div>
+          </div>
+          <div class="swap-split-results">
+            ${renderResult('보스 대상', pairBoss)}
+            ${renderResult('일반 대상', pairNorm)}
+          </div>
+          ${commonRelicsHTML ? `<div class="swap-common-relics">${commonRelicsHTML}</div>` : ''}
         </div>
       `;
     }
@@ -3038,7 +3064,7 @@
           }
           if (pairNorm.r0.status === 'ok') {
             cResults.push({
-              label: '일반 몬스터 대상',
+              label: '일반 대상',
               rateText: formatPercentRange(pairNorm.r0.ratePct, pairNorm.r3.ratePct),
               isRange: pairNorm.isRange,
               appliedRelics: pairNorm.appliedRelics || [],
@@ -3065,22 +3091,18 @@
           const formulaSections = [];
           pushPairFormula(formulaSections, '보스 몬스터 기준', pairBoss);
           pushPairFormula(formulaSections, '일반 몬스터 기준', pairNorm);
+          const sharedRelicIds = [...new Set([
+            ...(pairBoss.appliedRelics || []),
+            ...(pairNorm.appliedRelics || []),
+          ])];
+          const sharedRelicsHTML = renderAppliedRelicsHTML(
+            sharedRelicIds,
+            pairBoss.isRange || pairNorm.isRange,
+            true
+          );
 
           container.innerHTML = `
-            <div class="boss-normal-result-card result-hero-box">
-              <div class="boss-normal-result-line">
-                <strong>보스 대상:</strong>
-                ${pairBoss.r0.status === 'ok'
-                  ? `<span class="tabular-nums ${getRateColorClassRange(pairBoss.r0.ratePct, pairBoss.r3.ratePct)}">${formatPercentRange(pairBoss.r0.ratePct, pairBoss.r3.ratePct)}</span>${renderAppliedRelicsHTML(pairBoss.appliedRelics, pairBoss.isRange, true)}`
-                  : `<span class="field-help text-loss">${escapeHTML(pairBoss.r0.message)}</span>`}
-              </div>
-              <div class="boss-normal-result-line">
-                <strong>일반 몬스터 대상:</strong>
-                ${pairNorm.r0.status === 'ok'
-                  ? `<span class="tabular-nums ${getRateColorClassRange(pairNorm.r0.ratePct, pairNorm.r3.ratePct)}">${formatPercentRange(pairNorm.r0.ratePct, pairNorm.r3.ratePct)}</span>${renderAppliedRelicsHTML(pairNorm.appliedRelics, pairNorm.isRange, true)}`
-                  : `<span class="field-help text-loss">${escapeHTML(pairNorm.r0.message)}</span>`}
-              </div>
-            </div>
+            ${renderSwapSplitSummaryHTML(pairBoss, pairNorm, sharedRelicsHTML)}
             ${relicNoticesHTML}
             ${renderWarningsHTML(allWarnings)}
             ${ratioRefHTML}
@@ -3121,11 +3143,11 @@
           const formulaSections = [];
           pushPairFormula(formulaSections, '', pair);
           container.innerHTML = `
-            <div class="hero-box ${getRateBoxClassRange(pair.r0.ratePct, pair.r3.ratePct)}">
-              <div class="hero-label">교체 후 최종 DPS 변동</div>
-              <div class="hero-value tabular-nums ${getRateColorClassRange(pair.r0.ratePct, pair.r3.ratePct)}">${formatPercentRange(pair.r0.ratePct, pair.r3.ratePct)}</div>
-              ${renderAppliedRelicsHTML(pair.appliedRelics, pair.isRange)}
-            </div>
+            ${renderSwapSummaryHTML(
+              formatPercentRange(pair.r0.ratePct, pair.r3.ratePct),
+              getRateBoxClassRange(pair.r0.ratePct, pair.r3.ratePct),
+              renderAppliedRelicsHTML(pair.appliedRelics, pair.isRange)
+            )}
             ${relicNoticesHTML}
             ${renderWarningsHTML(allWarnings)}
             ${ratioRefHTML}
@@ -4635,14 +4657,19 @@
       const nav = document.getElementById('example-mode-nav');
       const list = document.getElementById('example-mode-scenario-list');
       if (!nav || !list || list.classList.contains('hidden')) return;
+      if (document.querySelector('.modal-backdrop.open')) {
+        closeExampleScenarioList();
+        return;
+      }
+      const headerH = updateHeaderHeightVar();
       const rect = nav.getBoundingClientRect();
-      const roomAbove = Math.max(0, rect.top - 10);
+      const roomAbove = Math.max(0, rect.top - headerH - 8);
       const roomBelow = Math.max(0, window.innerHeight - rect.bottom - 10);
       const desiredHeight = Math.min(list.scrollHeight, 360);
       const direction = roomBelow >= desiredHeight || roomBelow >= roomAbove ? 'down' : 'up';
       const availableRoom = direction === 'up' ? roomAbove : roomBelow;
       list.dataset.direction = direction;
-      list.style.maxHeight = `${Math.max(80, Math.min(360, availableRoom))}px`;
+      list.style.maxHeight = `${Math.min(360, availableRoom)}px`;
     }
 
     function setExampleScenarioListOpen(open) {
@@ -5065,6 +5092,34 @@
 
     const presetManagementModal = document.getElementById('preset-management-modal');
     const presetManagementContent = document.getElementById('preset-management-content');
+    function commitManagementRelicStar(input) {
+      const relic = RELIC_MAP[input.dataset.managementRelicStar];
+      const relicState = relic && appState.current.relics[relic.id];
+      if (!relic || !relicState || appState.sharedView) return;
+
+      const digits = input.value.replace(/[^0-9]/g, '');
+      const star = digits === ''
+        ? 0
+        : Math.min(relic.maxStar, Math.max(0, parseInt(digits, 10) || 0));
+      const normalized = String(star);
+      const starChanged = relicState.star !== star;
+      input.value = normalized;
+      if (starChanged) {
+        relicState.star = star;
+        saveCurrentState();
+      }
+      input.closest('.preset-relic-row')
+        ?.querySelectorAll('[data-management-relic-star-delta]')
+        .forEach(button => {
+          button.disabled = button.dataset.delta === '-1'
+            ? star <= 0 || appState.sharedView
+            : star >= relic.maxStar || appState.sharedView;
+        });
+      if (!starChanged) return;
+      renderRelicBar();
+      renderStep3();
+    }
+
     document.getElementById('btn-preset-management').addEventListener('click', () => {
       if (temporaryExampleView) {
         return;
@@ -5096,9 +5151,9 @@
         if (!relicState) return;
         relicState.equipped = !relicState.equipped;
         saveCurrentState();
-        renderStep2(true);
-        renderStep3();
         renderPresetManagementContent();
+        renderRelicBar();
+        renderStep3();
         bindPresetManagementScrollAreas();
         return;
       }
@@ -5113,9 +5168,9 @@
         const delta = Number(relicStarDelta.dataset.delta);
         relicState.star = Math.min(relic.maxStar, Math.max(0, relicState.star + delta));
         saveCurrentState();
-        renderStep2(true);
-        renderStep3();
         renderPresetManagementContent();
+        renderRelicBar();
+        renderStep3();
         bindPresetManagementScrollAreas();
         return;
       }
@@ -5271,12 +5326,24 @@
       const starInput = e.target.closest('[data-management-relic-star]');
       if (starInput) {
         const relic = RELIC_MAP[starInput.dataset.managementRelicStar];
-        const value = Number(starInput.value);
-        if (!relic || !Number.isFinite(value)) return;
-        const star = Math.min(relic.maxStar, Math.max(0, Math.round(value)));
-        appState.current.relics[relic.id].star = star;
-        starInput.value = String(star);
+        if (!relic) return;
+        const digits = starInput.value.replace(/[^0-9]/g, '');
+        if (starInput.value !== digits) starInput.value = digits;
+        if (digits === '') return;
+        const value = parseInt(digits, 10) || 0;
+        const star = Math.min(relic.maxStar, Math.max(0, value));
+        if (value > relic.maxStar) starInput.value = String(star);
+        const relicState = appState.current.relics[relic.id];
+        if (!relicState || relicState.star === star) return;
+        relicState.star = star;
         saveCurrentState();
+        starInput.closest('.preset-relic-row')
+          ?.querySelectorAll('[data-management-relic-star-delta]')
+          .forEach(button => {
+            button.disabled = button.dataset.delta === '-1'
+              ? star <= 0
+              : star >= relic.maxStar;
+          });
         renderRelicBar();
         renderStep3();
         return;
@@ -5329,18 +5396,12 @@
 
       const starInput = e.target.closest('[data-management-relic-star]');
       if (starInput) {
-        const relic = RELIC_MAP[starInput.dataset.managementRelicStar];
-        const value = Number(starInput.value);
-        if (!relic || !Number.isFinite(value)) return;
-        const star = Math.min(relic.maxStar, Math.max(0, Math.round(value)));
-        appState.current.relics[relic.id].star = star;
-        starInput.value = String(star);
-        saveCurrentState();
-        renderStep2(true);
-        renderStep3();
-        renderPresetManagementContent();
-        bindPresetManagementScrollAreas();
+        commitManagementRelicStar(starInput);
       }
+    });
+    presetManagementModal.addEventListener('focusout', e => {
+      const starInput = e.target.closest('[data-management-relic-star]');
+      if (starInput) commitManagementRelicStar(starInput);
     });
 
     // Step 2 현재 스탯 & 딜 비중 입력 이벤트 위임
@@ -5533,7 +5594,7 @@
       }
     });
 
-    // Step 2 하단 유물 바 이벤트 위임 (열기/닫기 · 장착 ON/OFF · ⭐ 각성 버튼/직접 입력)
+    // Step 2 하단 유물 바 이벤트 위임 (장착 ON/OFF · ⭐ 각성 버튼/직접 입력)
     const relicBarContainer = document.getElementById('relic-bar-container');
 
     relicBarContainer.addEventListener('click', e => {
@@ -5544,12 +5605,6 @@
 
       if (e.target.closest('.relic-star-val')) {
         e.stopPropagation();
-        return;
-      }
-
-      if (e.target.closest('#btn-toggle-relic-drawer')) {
-        appState.relicDrawerOpen = !appState.relicDrawerOpen;
-        renderRelicBar();
         return;
       }
 
@@ -5607,7 +5662,7 @@
       st.star = clamped;
       saveCurrentState();
 
-      // 포커스를 유지하면서 카드 내부 상태·칩·계산 결과 즉시 반영
+      // 포커스를 유지하면서 카드 내부 상태·계산 결과 즉시 반영
       const card = inp.closest('.relic-card');
       if (card) {
         const minusBtn = card.querySelector('.relic-star-btn[data-delta="-1"]');
@@ -5617,9 +5672,6 @@
         if (plusBtn) plusBtn.disabled = clamped >= meta.maxStar;
         if (effectEl) effectEl.textContent = meta.summaryFn(clamped);
       }
-      const chipStar = relicBarContainer.querySelector(`.relic-chip[data-relic-chip="${relicId}"] .relic-chip-star`);
-      if (chipStar) chipStar.textContent = `⭐${clamped}`;
-
       renderStep3();
     });
 
