@@ -516,6 +516,10 @@
       gap: 10px;
     }
 
+    .info-banner p {
+      word-break: keep-all;
+    }
+
     .info-row {
       display: flex;
       align-items: flex-start;
@@ -1333,30 +1337,46 @@
       line-height: 1.55;
     }
 
-    .field-warn-help {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--field-help-amber);
-      line-height: 1.35;
-    }
-
     .field-label-row .field-warn-help {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px 2px 4px;
+      border-radius: 9999px;
+      background-color: var(--warn-bg);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--warn-text);
       font-size: 11px;
-      line-height: 1.2;
+      font-weight: 700;
+      line-height: 1;
       white-space: nowrap;
     }
 
-    .field-label-row .field-warn-help .badge-i {
-      width: 14px;
-      height: 14px;
-      font-size: 10px;
-      margin: 0 3px 0 0;
-      vertical-align: -2px;
+    .dark .field-label-row .field-warn-help {
+      border-color: rgba(217, 119, 6, 0.65);
     }
 
-    .field-warn-help strong {
+    .field-label-row .field-warn-help .badge-i {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      font-size: 9.5px;
+      line-height: 1;
+      vertical-align: 0;
+      flex-shrink: 0;
+    }
+
+    .field-label-row .field-warn-help .field-warn-text {
+      display: inline-block;
+      line-height: 1.1;
+    }
+
+    .field-label-row .field-warn-help strong {
       color: var(--loss-text);
-      font-weight: 700;
+      font-weight: 800;
     }
 
     .ratio-box {

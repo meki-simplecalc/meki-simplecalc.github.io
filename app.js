@@ -2228,7 +2228,7 @@
             <div class="field-label-row">
               <label for="cur_${key}" class="field-label">${meta.label}</label>
               ${key === 'atkFlat' || key === 'mainStatFlat'
-                ? `<span class="field-warn-help"><span class="badge-i" aria-hidden="true">i</span>클릭 후 '<strong>+</strong>' 입력</span>`
+                ? `<span class="field-warn-help"><span class="badge-i" aria-hidden="true">i</span><span class="field-warn-text">클릭 후 '<strong>+</strong>' 입력</span></span>`
                 : ''}
             </div>
             <div class="input-wrap-full">
@@ -6355,12 +6355,12 @@
 
     (function init() {
       let savedTheme = 'light';
-      let savedBannerCollapsed = true;
+      let savedBannerCollapsed = false;
       try {
         const t = localStorage.getItem(STORAGE_KEY_THEME);
         if (t === 'dark' || t === 'light') savedTheme = t;
         const savedBanner = localStorage.getItem(STORAGE_KEY_BANNER);
-        savedBannerCollapsed = savedBanner === null ? true : savedBanner === '1';
+        savedBannerCollapsed = savedBanner === null ? false : savedBanner === '1';
       } catch (e) {}
       applyTheme(savedTheme);
       applyBannerCollapsed(savedBannerCollapsed, false);
