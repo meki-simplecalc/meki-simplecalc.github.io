@@ -40,60 +40,30 @@
       '일반몹 컨텐츠',
     ];
     const MAX_PRESETS = 6;
-    const EXAMPLE_PRESET = Object.freeze({
-      stats: {
-        atkFlat: '1,250,000', mainStatFlat: '60,000', mainStatPct: '270',
-        atkSpeed: '85', critRate: '172', critDmg: '350', dmg: '1050',
-        dmgAmp: '97', basicDmg: '66', skillDmg: '75', defPen: '40',
-        monsterDefense: '7,000', bossDmg: '340', normalDmg: '200',
-        minDmg: '240', maxDmg: '320',
-      },
-      basicRatio: '53',
-      ratioIsUnknown: false,
-      critRateUnder100: false,
-      relics: {
-        helenaGloves: { equipped: true, star: 4 },
-        ancientBook: { equipped: true, star: 2 },
-        bottleOfEmotion: { equipped: true, star: 1 },
-        ringOfCycle: { equipped: true, star: 1 },
-        hexNecklace: { equipped: true, star: 5 },
-      },
-    });
     const EXAMPLE_SCENARIOS = [
       {
         tab: 'A', title: '개별 스탯 1개 — 단순 스탯 효율 확인',
         description: '현재 스탯 기준, 특정 스탯 하나를 올렸을 때 최종 DPS가 몇 % 오르는지 빠르게 확인합니다.',
-        mode: 'individual', rows: [['bossDmg', '30']],
       },
       {
         tab: 'A', title: '개별 스탯 복수 개 — 어빌리티 효율 줄세우기',
         description: '여러 어빌리티 옵션을 한 번에 넣고 DPS 상승률이 높은 순으로 비교합니다.',
-        mode: 'individual',
-        rows: [['atkFlat', '50,000'], ['bossDmg', '20'], ['critDmg', '25'], ['dmg', '40']],
       },
       {
         tab: 'A', title: '종합 옵션 — 잠재옵션 DPS 기여도 계산',
         description: '특정 부위 잠재의 전체 스탯을 한데 묶어 종합 효율을 계산합니다.',
-        mode: 'composite',
-        options: [{ name: '잠재 예시', rows: [['mainStatPct', '24'], ['dmg', '30'], ['critDmg', '20']] }],
       },
       {
         tab: 'C', title: '장비 · 잠재 옵션 교체 비교 (왼쪽 vs 오른쪽)',
         description: '기존 옵션(제거)과 새 옵션(추가)을 나란히 넣어 교체 시 최종 DPS 증감을 바로 확인합니다.',
-        removed: [['atkFlat', '30,000'], ['critDmg', '25']],
-        added: [['bossDmg', '30'], ['mainStatPct', '18']],
       },
       {
         tab: 'D', title: '개별 스탯 환산 — 주스탯+ ↔ 데미지 증폭',
         description: '현재 스펙 기준 두 스탯이 서로 몇 대 몇 가치인지 직관적으로 환산합니다.',
-        mode: 'individual', baseRows: [['mainStatFlat', '1,000']], targetRows: [['dmgAmp', '']],
       },
       {
         tab: 'D', title: '종합 옵션 환산 — 15% 주문서 몇 작 급?',
         description: '현재 주문서 강화 옵션을 우측 15% 주문서 1회분과 비교해 몇 작 급 효율인지 계산합니다.',
-        mode: 'composite',
-        compositeLeft: [['atkFlat', '35,000'], ['mainStatFlat', '2,000']],
-        compositeRight: [['atkFlat', '5,000'], ['mainStatFlat', '300']],
       },
     ];
 
@@ -133,6 +103,7 @@
           defPen: '',
           monsterDefense: '',
         },
+        charLevel: '',
         basicRatio: '50',
         ratioIsUnknown: false,
         critRateUnder100: false,
@@ -155,6 +126,7 @@
       }
       return {
         stats: { ...def.stats, ...(parsed.stats || {}) },
+        charLevel: parsed.charLevel !== undefined && parsed.charLevel !== null ? String(parsed.charLevel) : '',
         basicRatio: parsed.basicRatio !== undefined ? String(parsed.basicRatio) : '50',
         ratioIsUnknown: Boolean(parsed.ratioIsUnknown),
         critRateUnder100: Boolean(parsed.critRateUnder100),
@@ -188,9 +160,7 @@
     let presetCodeStatusError = false;
     let presetCodeStatusTimer = null;
     let sharedViewSnapshot = null;
-    let temporaryExampleView = false;
     let activeExampleGuideTab = 'A';
-    let activeExampleScenario = null;
     let pendingModeSliderTransition = null;
 
     let presetIdSeq = 1;
@@ -351,6 +321,7 @@
           return [value.equipped ? 1 : 0, value.star];
         }),
       ];
+      if (state.charLevel) payload.push(String(state.charLevel));
       return `MP2.${encodeUtf8Base64Url(JSON.stringify(payload))}`;
     }
 
@@ -358,7 +329,7 @@
       const source = String(code || '').trim();
       if (!source.startsWith('MP2.') || source.length > 12000) throw new Error('프리셋 코드 형식이 올바르지 않습니다.');
       const payload = JSON.parse(decodeUtf8Base64Url(source.slice(4)));
-      if (!Array.isArray(payload) || payload.length !== 7 || payload[0] !== 1 ||
+      if (!Array.isArray(payload) || (payload.length !== 7 && payload.length !== 8) || payload[0] !== 1 ||
           typeof payload[1] !== 'string' || !Array.isArray(payload[2]) ||
           payload[2].length !== CURRENT_STAT_KEYS.length || !Array.isArray(payload[6]) ||
           payload[6].length !== RELICS.length || (payload[4] !== 0 && payload[4] !== 1) ||
@@ -366,6 +337,8 @@
         throw new Error('지원하지 않는 프리셋 코드입니다.');
       }
       const basicRatio = String(payload[3] ?? '50');
+      const charLevel = String(payload[7] ?? '');
+      if (charLevel && !/^\d+$/.test(charLevel)) throw new Error('프리셋 코드의 캐릭터 레벨이 올바르지 않습니다.');
       if (!Number.isFinite(parseNum(basicRatio)) || parseNum(basicRatio) < 0 || parseNum(basicRatio) > 100) {
         throw new Error('프리셋 코드의 딜 비중이 올바르지 않습니다.');
       }
@@ -390,6 +363,7 @@
         name: payload[1].trim().slice(0, 40) || '가져온 프리셋',
         data: normalizeCurrentState({
           stats,
+          charLevel,
           basicRatio,
           ratioIsUnknown: payload[4] === 1,
           critRateUnder100: payload[5] === 1,
@@ -406,6 +380,7 @@
 
     function buildShareLinkPayload() {
       const payload = { v: 1, t: appState.activeTab, x: null, s: [], r: null, c: appState.current.critRateUnder100 ? 1 : 0, l: [] };
+      if (appState.current.charLevel) payload.charLevel = appState.current.charLevel;
       if (appState.activeTab === 'A') {
         payload.m = appState.tabA.mode === 'composite' ? 'c' : 'i';
         payload.q = appState.tabA.sortMode === 'normal' ? 'n' : 'b';
@@ -526,12 +501,15 @@
         };
       }
       const ratio = payload.r;
+      const charLevel = String(payload.charLevel ?? '');
+      if (charLevel && !/^\d+$/.test(charLevel)) throw new Error('캐릭터 레벨이 올바르지 않습니다.');
       const basicRatio = Array.isArray(ratio) ? String(ratio[0]) : '50';
       if (basicRatio && (!Number.isFinite(parseNum(basicRatio)) || parseNum(basicRatio) < 0 || parseNum(basicRatio) > 100)) {
         throw new Error('딜 비중이 올바르지 않습니다.');
       }
       appState.current = normalizeCurrentState({
         stats,
+        charLevel,
         basicRatio,
         ratioIsUnknown: Array.isArray(ratio) && ratio[1] === 1,
         critRateUnder100: payload.c === 1,
@@ -584,15 +562,13 @@
       appState.current = getActivePreset().data;
       appState.step2Collapsed = snapshot.step2Collapsed;
       appState.sharedView = false;
-      temporaryExampleView = false;
-      activeExampleScenario = null;
       appState.presetPanelMode = null;
       appState.presetManagementSection = 'stats';
       sharedViewSnapshot = null;
       document.getElementById('shared-view-banner').classList.add('hidden');
-      history.replaceState(null, '', `${location.pathname}${location.search}`);
       if (render) {
-        renderAll(true);
+        history.replaceState(null, '', getCurrentTabHash());
+        syncRouteView();
         requestAnimationFrame(() => {
           window.scrollTo(0, scrollY);
           requestAnimationFrame(updateStickyTabState);
@@ -604,10 +580,8 @@
       const hash = location.hash;
       if (!hash.startsWith('#s=')) return false;
       try {
-        sharedViewSnapshot = captureLocalViewSnapshot();
+        if (!sharedViewSnapshot) sharedViewSnapshot = captureLocalViewSnapshot();
         decodeShareLinkPayload(hash.slice(3));
-        temporaryExampleView = false;
-        activeExampleScenario = null;
         appState.sharedView = true;
         return true;
       } catch (error) {
@@ -717,6 +691,8 @@
       let needRatio = false;
       let hasAnyStat = false;
       let onlyFinalDmg = true;
+      let needCharLevel = false;
+      let minCharLevel = 1;
       const rel = appState.current.relics;
 
       for (const r of rows) {
@@ -724,7 +700,11 @@
         hasAnyStat = true;
         if (r.statId !== 'finalDmg') onlyFinalDmg = false;
 
-        switch (r.statId) {
+        if (STAT_MAP[r.statId].isUniquePotential) {
+          needCharLevel = true;
+          if (r.statId === 'mainStatPctPer4Levels') minCharLevel = 4;
+        }
+        switch (STAT_MAP[r.statId].baseStat || r.statId) {
           case 'dmg': fields.add('dmg'); break;
           case 'critRate':
             fields.add('critRate');
@@ -788,6 +768,8 @@
       const orderedKeys = Object.keys(CURRENT_FIELD_META).filter(k => fields.has(k));
       return {
         fields: orderedKeys,
+        needCharLevel,
+        minCharLevel,
         needRatio,
         hasAnyStat,
         onlyFinalDmg: hasAnyStat && onlyFinalDmg,
@@ -799,6 +781,10 @@
       const missing = required.fields.filter(key =>
         Number.isNaN(parseNum(appState.current.stats[key]))
       );
+      const charLevel = Number(appState.current.charLevel);
+      if (required.needCharLevel && (!Number.isInteger(charLevel) || charLevel < required.minCharLevel)) {
+        missing.unshift('charLevel');
+      }
       if (required.needRatio && !appState.current.ratioIsUnknown &&
           Number.isNaN(parseNum(appState.current.basicRatio))) {
         missing.push('기본 공격 : 스킬 딜 비중');
@@ -990,7 +976,8 @@
         warnings.push('공격 속도 근사 가중치(×0.8) 적용: 공격 속도는 수치만으로 정확한 계산이 불가능합니다. mapleidleindex v5.0 계산기와 다양한 프리셋을 비교·산출한 근사 가중치(0.8)를 적용한 계산 결과입니다.<br />(정확한 계산은 <a href="https://mapleidleindex.com/calcv5/" target="_blank" rel="noopener noreferrer">https://mapleidleindex.com/calcv5/</a> 등 정밀 계산기 활용)');
       }
 
-      if (activeIds.has('mainStatFlat') || activeIds.has('mainStatPct')) {
+        if (activeIds.has('mainStatFlat') || activeIds.has('mainStatPct') ||
+          activeIds.has('mainStatPerLevel') || activeIds.has('mainStatPctPer4Levels')) {
         warnings.push('입력 편의성을 위해 부스탯 등의 입력 요구 대신, mapleidleindex v5.0 계산기와 다양한 프리셋을 비교·산출한 근사 가중치(0.975)를 적용한 계산 결과입니다.<br />(정확한 계산은 <a href="https://mapleidleindex.com/calcv5/" target="_blank" rel="noopener noreferrer">https://mapleidleindex.com/calcv5/</a> 등 정밀 계산기 활용)');
       }
 
@@ -1149,7 +1136,7 @@
               class="accordion-trigger ${isOpen ? 'open' : ''} ${stat ? '' : 'placeholder'}"
               data-uid="${row.uid}"
             >
-              <span class="label-text">${stat ? stat.name : '스탯을 선택하세요'}</span>
+              <span class="label-text ${stat?.isUniquePotential ? 'unique-potential-name' : ''}">${stat ? stat.name : '스탯을 선택하세요'}</span>
               <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
               </svg>
@@ -1192,6 +1179,7 @@
                 ${STATS.map(s => {
                   const selected = s.id === row.statId;
                   return `
+                    ${s.id === 'mainStatPerLevel' ? '<div class="unique-potential-heading">잠재 고유옵션</div>' : ''}
                     <button
                       type="button"
                       class="accordion-option ${selected ? 'selected' : ''}"
@@ -1199,7 +1187,7 @@
                       data-list="${listKey}"
                       data-stat="${s.id}"
                     >
-                      <span>${s.name}</span>
+                      <span class="${s.isUniquePotential ? 'unique-potential-name' : ''}">${s.name}</span>
                       ${selected ? `
                         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -1268,7 +1256,6 @@
             <h3>${escapeHTML(scenario.title)}</h3>
             <p>${escapeHTML(scenario.description)}</p>
           </div>
-          <button type="button" class="btn btn-sm btn-accent-outline" data-example-scenario="${EXAMPLE_SCENARIOS.indexOf(scenario)}">예시 체험해보기</button>
         </article>
       `).join('');
       content.scrollTop = 0;
@@ -1286,77 +1273,6 @@
     function closeScenarioGuideModal() {
       document.getElementById('scenario-guide-modal').classList.remove('open');
       updateFloatingResultChip();
-    }
-
-    function createExampleRows(rowData) {
-      return rowData.map(([statId, value]) => createRow(statId, value));
-    }
-
-    function configureExampleScenario(scenario) {
-      appState.activeTab = scenario.tab;
-      appState.openAccordionUid = null;
-      appState.tabA = {
-        mode: 'individual',
-        sortMode: 'boss',
-        rows: [createRow('', '')],
-        options: [{ uid: 'opt_example', name: '옵션 A', rows: [createRow('', '')] }],
-      };
-      appState.tabB = { optionA: [createRow('', '')], optionB: [createRow('', '')] };
-      appState.tabC = {
-        removed: [createRow('', '')],
-        added: [createRow('', '')],
-      };
-      appState.tabD = {
-        mode: 'individual',
-        baseRows: [createRow('', '')],
-        targetRows: [createRow('', '')],
-        compositeLeft: [createRow('', '')],
-        compositeRight: [createRow('', '')],
-      };
-
-      if (scenario.tab === 'A') {
-        appState.tabA.mode = scenario.mode;
-        if (scenario.mode === 'composite') {
-          appState.tabA.options = scenario.options.map((option, index) => ({
-            uid: `opt_example_${index}`,
-            name: option.name,
-            rows: createExampleRows(option.rows),
-          }));
-        } else {
-          appState.tabA.rows = createExampleRows(scenario.rows);
-        }
-      } else if (scenario.tab === 'C') {
-        appState.tabC.removed = createExampleRows(scenario.removed);
-        appState.tabC.added = createExampleRows(scenario.added);
-      } else if (scenario.tab === 'D') {
-        appState.tabD.mode = scenario.mode;
-        if (scenario.mode === 'composite') {
-          appState.tabD.compositeLeft = createExampleRows(scenario.compositeLeft);
-          appState.tabD.compositeRight = createExampleRows(scenario.compositeRight);
-        } else {
-          appState.tabD.baseRows = createExampleRows(scenario.baseRows);
-          appState.tabD.targetRows = createExampleRows(scenario.targetRows);
-        }
-      }
-    }
-
-    function enterExampleScenario(scenarioIndex) {
-      const scenario = EXAMPLE_SCENARIOS[scenarioIndex];
-      if (!scenario) return;
-      if (sharedViewSnapshot === null) {
-        sharedViewSnapshot = captureLocalViewSnapshot();
-      }
-      temporaryExampleView = true;
-      activeExampleScenario = scenario;
-      appState.sharedView = true;
-      appState.current = normalizeCurrentState(EXAMPLE_PRESET);
-      configureExampleScenario(scenario);
-      document.getElementById('shared-view-message').textContent =
-        '예시 체험 중입니다 (내 프리셋에 저장되지 않음)';
-      document.getElementById('shared-view-banner').classList.remove('hidden');
-      document.getElementById('btn-return-to-my-data').classList.remove('hidden');
-      closeScenarioGuideModal();
-      renderAll(true);
     }
 
     function renderCritRateToggleHTML() {
@@ -1630,27 +1546,18 @@
       updateStep2CollapseUI();
 
       const activePreset = getActivePreset();
-      const activePresetLabel = temporaryExampleView
-        ? '예시 체험 모드'
-        : appState.sharedView ? '공유 보기' : activePreset.name;
+      const activePresetLabel = appState.sharedView ? '공유 보기' : activePreset.name;
       const headerPresetName = document.getElementById('header-active-preset-name');
       const headerPresetButton = document.getElementById('btn-preset-management');
       const step2ResetButton = document.getElementById('btn-step2-reset');
       if (headerPresetName) headerPresetName.textContent = activePresetLabel;
       if (headerPresetButton) {
-        headerPresetButton.title = temporaryExampleView
-          ? '예시 시나리오를 체험 중입니다.'
-          : `현재: ${activePresetLabel} · 프리셋 관리 열기`;
-        headerPresetButton.setAttribute('aria-label', temporaryExampleView
-          ? '예시 체험 모드'
-          : `현재 ${activePresetLabel} 프리셋 관리 열기`);
-        headerPresetButton.setAttribute('aria-disabled', String(temporaryExampleView));
-        headerPresetButton.tabIndex = temporaryExampleView ? -1 : 0;
-        headerPresetButton.disabled = temporaryExampleView;
+        headerPresetButton.title = `현재: ${activePresetLabel} · 프리셋 관리 열기`;
+        headerPresetButton.setAttribute('aria-label', `현재 ${activePresetLabel} 프리셋 관리 열기`);
       }
       if (step2ResetButton) {
-        step2ResetButton.disabled = appState.sharedView || temporaryExampleView;
-        step2ResetButton.title = temporaryExampleView ? '예시 체험 중에는 초기화할 수 없습니다.' : '현재 프리셋 초기화';
+        step2ResetButton.disabled = appState.sharedView;
+        step2ResetButton.title = '현재 프리셋 초기화';
       }
       const canAdd = appState.presets.length < MAX_PRESETS;
       const canDelete = appState.presets.length > 1;
@@ -1784,7 +1691,7 @@
                 class="preset-tool-btn preset-tool-delete"
                 title="${canDelete ? '선택된 프리셋 삭제' : '프리셋이 1개일 때는 삭제할 수 없습니다.'}"
                 aria-label="선택된 프리셋 삭제"
-                ${!canDelete || appState.sharedView || temporaryExampleView ? 'disabled' : ''}
+                ${!canDelete || appState.sharedView ? 'disabled' : ''}
               >
                 <span>🗑 삭제</span>
               </button>
@@ -1850,8 +1757,8 @@
     function renderPresetManagementSelector() {
       const container = document.getElementById('preset-management-preset-selector');
       if (!container) return;
-      const canAdd = !appState.sharedView && !temporaryExampleView && appState.presets.length < MAX_PRESETS;
-      const canDelete = !appState.sharedView && !temporaryExampleView && appState.presets.length > 1;
+      const canAdd = !appState.sharedView && appState.presets.length < MAX_PRESETS;
+      const canDelete = !appState.sharedView && appState.presets.length > 1;
       container.innerHTML = `
         <div class="preset-management-selector-row">
           <label class="preset-management-preset-field">
@@ -1881,7 +1788,7 @@
       const content = document.getElementById('preset-management-content');
       if (!content) return;
       const resetAllButton = document.getElementById('btn-preset-management-reset-all');
-      if (resetAllButton) resetAllButton.disabled = appState.sharedView || temporaryExampleView;
+      if (resetAllButton) resetAllButton.disabled = appState.sharedView;
       renderPresetManagementSelector();
       const section = appState.presetManagementSection;
       document.querySelectorAll('.preset-management-tab').forEach(button => {
@@ -1995,7 +1902,7 @@
               <tr><th>스탯명</th><th>현재 값</th><th>기준 단위</th><th>구간 효율 (DPS +%)</th></tr>
             </thead>
             <tbody>
-              ${STATS.map(stat => {
+              ${STATS.filter(stat => !stat.isUniquePotential).map(stat => {
                 const rawValue = appState.current.stats[stat.id];
                 const meta = CURRENT_FIELD_META[stat.id];
                 const intervalResult = calculateIntervalEfficiency(stat.id);
@@ -2265,6 +2172,18 @@
 
       let html = `<div class="current-grid">`;
 
+      if (req.needCharLevel) {
+        html += `
+          <div class="field-group">
+            <label for="input-char-level" class="field-label">캐릭터 레벨</label>
+            <div class="input-wrap-full">
+              <input id="input-char-level" type="text" inputmode="numeric" pattern="[0-9]*"
+                class="hc-input tabular-nums" value="${escapeHTML(appState.current.charLevel)}" placeholder="예: 110" />
+            </div>
+          </div>
+        `;
+      }
+
       for (const key of req.fields) {
         const meta = CURRENT_FIELD_META[key];
         const val = appState.current.stats[key] ?? '';
@@ -2385,6 +2304,15 @@
       return rows
         .filter(r => r && r.statId && STAT_MAP[r.statId] && Number.isFinite(parseNum(r.value)))
         .map(r => formatStatWithVal(r.statId, parseNum(r.value)));
+    }
+
+    function highlightUniqueNames(text) {
+      let html = escapeHTML(text);
+      for (const stat of STATS.filter(item => item.isUniquePotential)) {
+        const name = escapeHTML(stat.name);
+        html = html.split(name).join(`<span class="unique-potential-name">${name}</span>`);
+      }
+      return html;
     }
 
     const SHARE_STAT_LABELS = {
@@ -2665,7 +2593,7 @@
         <div class="swap-summary-options">
           ${options.map((option, index) => `
             <span class="swap-summary-stat">
-              ${escapeHTML(option)}${index < options.length - 1 ? '<span class="swap-summary-separator" aria-hidden="true"> · </span>' : ''}
+              ${highlightUniqueNames(option)}${index < options.length - 1 ? '<span class="swap-summary-separator" aria-hidden="true"> · </span>' : ''}
             </span>
           `).join('')}
         </div>
@@ -2742,6 +2670,20 @@
       lastShareData = null;
       pendingSwapApply = null;
       currentWarnings = [];
+
+      const missing = getMissingRequiredCurrentFields(activeRows);
+      if (missing.length) {
+        const required = getRequiredCurrentFields(activeRows);
+        const names = missing.map(key => {
+          const label = key === 'charLevel' ? '캐릭터 레벨' : (CURRENT_FIELD_META[key]?.label.replace(/^현재\s*/, '') || key);
+          const minimum = key === 'charLevel' && required.minCharLevel === 4 && appState.current.charLevel !== ''
+            ? '(4 이상)' : '';
+          return `<strong>${escapeHTML(label)}</strong>${minimum}`;
+        });
+        container.innerHTML = `<div class="status-box missing-current-note">계산을 위해 ${names.join(', ')} 입력이 필요합니다.</div>`;
+        updateShareActionsVisibility();
+        return;
+      }
 
       /* -----------------------------------------------------------------------
          탭 A: 개별 스탯 / 종합 옵션 효율 순위
@@ -2820,7 +2762,7 @@
           const { r0, r3, isRange, appliedRelics } = item.pair;
           mainHTML = `
             <div class="hero-box ${getRateBoxClassRange(r0.ratePct, r3.ratePct)}">
-              <div class="hero-label">${item.labelWithVal} · 최종 DPS 상승률</div>
+              <div class="hero-label">${highlightUniqueNames(item.labelWithVal)} · 최종 DPS 상승률</div>
               <div class="hero-value tabular-nums ${getRateColorClassRange(r0.ratePct, r3.ratePct)}">${formatPercentRange(r0.ratePct, r3.ratePct)}</div>
               ${renderAppliedRelicsHTML(appliedRelics, isRange)}
             </div>
@@ -2838,7 +2780,7 @@
                   <div class="rank-item ${idx === 0 ? 'rank-first' : ''} ${splitBossNormal ? 'rank-dual' : ''}">
                     <div class="rank-left">
                       <span class="rank-badge">${idx + 1}위</span>
-                      <span class="rank-name">${escapeHTML(item.labelWithVal)}</span>
+                      <span class="rank-name">${highlightUniqueNames(item.labelWithVal)}${composite && item.rows.some(row => STAT_MAP[row.statId].isUniquePotential) ? ` <small>(${highlightUniqueNames(formatShareStatRows(item.rows))})</small>` : ''}</span>
                     </div>
                     ${splitBossNormal ? `
                       <div class="rank-dual-values tabular-nums">
@@ -3323,7 +3265,7 @@
             : `
               <div class="composite-conversion-card">
                 <div class="composite-conversion-title">${escapeHTML(row.label || '종합 옵션 환산 결과')}</div>
-                <div class="composite-conversion-ratio composite-conversion-sentence tabular-nums">${escapeHTML(formatCompositeOptionLabel('평가 옵션', leftRows))}은 ${escapeHTML(formatCompositeOptionLabel('기준 옵션', rightRows))}의 <strong>${escapeHTML(row.ratioText)}</strong>입니다.</div>
+                <div class="composite-conversion-ratio composite-conversion-sentence tabular-nums">${highlightUniqueNames(formatCompositeOptionLabel('평가 옵션', leftRows))}은 ${highlightUniqueNames(formatCompositeOptionLabel('기준 옵션', rightRows))}의 <strong>${escapeHTML(row.ratioText)}</strong>입니다.</div>
                 <div class="composite-conversion-summary tabular-nums">
                   <span>상세: 평가 ${row.leftRateText}${row.leftIsRange ? ' (육목 0~3 스택)' : ''} / 기준 ${row.rightRateText}${row.rightIsRange ? ' (육목 0~3 스택)' : ''}</span>
                 </div>
@@ -3414,7 +3356,7 @@
           groupHTMLs.push(`
             <div class="convert-group">
               <div class="convert-group-head">
-                <span class="convert-group-title">${baseLabel}</span>
+                <span class="convert-group-title">${highlightUniqueNames(baseLabel)}</span>
               </div>
               <div class="status-box ${basePair.r0.status === 'error' ? 'error' : ''}">${basePair.r0.message}</div>
             </div>
@@ -3477,9 +3419,9 @@
             rowsHTML.push(`
               <div class="convert-card">
                 <div class="convert-eq tabular-nums">
-                  <span>${baseLabel}</span>
+                  <span>${highlightUniqueNames(baseLabel)}</span>
                   <span class="convert-eq-op">=</span>
-                  <span class="convert-eq-target">${targetText}</span>
+                  <span class="convert-eq-target">${highlightUniqueNames(targetText)}</span>
                 </div>
                 ${renderAppliedRelicsHTML(cardRelics, diffRange, true)}
               </div>
@@ -3514,7 +3456,7 @@
               : `0스택: ${conv0.reason} / 3스택: ${conv3.label} ${formatRefValue(conv3.value)}${conv3.unit}`;
             rowsHTML.push(`
               <div class="convert-card unavail">
-                <div class="convert-eq">${baseLabel} <span class="convert-eq-op">→</span> ${conv0.label}</div>
+                <div class="convert-eq">${highlightUniqueNames(baseLabel)} <span class="convert-eq-op">→</span> ${highlightUniqueNames(conv0.label)}</div>
                 <div class="convert-unavail-msg tabular-nums">${okPart}</div>
               </div>
             `);
@@ -3528,7 +3470,7 @@
           } else {
             rowsHTML.push(`
               <div class="convert-card unavail">
-                <div class="convert-eq">${baseLabel} <span class="convert-eq-op">→</span> ${conv0.label}</div>
+                <div class="convert-eq">${highlightUniqueNames(baseLabel)} <span class="convert-eq-op">→</span> ${highlightUniqueNames(conv0.label)}</div>
                 <div class="convert-unavail-msg">${conv0.reason}</div>
               </div>
             `);
@@ -3558,7 +3500,7 @@
         groupHTMLs.push(`
           <div class="convert-group">
             <div class="convert-group-head">
-              <span class="convert-group-title">${baseLabel}</span>
+              <span class="convert-group-title">${highlightUniqueNames(baseLabel)}</span>
               <span class="convert-dps-pill tabular-nums">최종 DPS <strong>${formatPercentRange(basePair.r0.ratePct, basePair.r3.ratePct)}</strong>${basePair.isRange ? ' (0~3 스택)' : ''}</span>
             </div>
             <div class="convert-rows">
@@ -4634,117 +4576,12 @@
       return [];
     }
 
-    function renderExampleScenarioLabels() {
-      const scenario = temporaryExampleView ? activeExampleScenario : null;
-      document.querySelectorAll('[data-example-scenario-context]').forEach(context => {
-        context.classList.toggle('hidden', !scenario);
-        const name = context.querySelector('.example-scenario-name');
-        if (name) name.textContent = scenario ? scenario.title : '';
-      });
-    }
-
-    function closeExampleScenarioList() {
-      const list = document.getElementById('example-mode-scenario-list');
-      const toggle = document.getElementById('btn-example-scenario-toggle');
-      if (!list || !toggle) return;
-      list.classList.add('hidden');
-      toggle.setAttribute('aria-expanded', 'false');
-      list.style.maxHeight = '';
-      delete list.dataset.direction;
-    }
-
-    function positionExampleScenarioList() {
-      const nav = document.getElementById('example-mode-nav');
-      const list = document.getElementById('example-mode-scenario-list');
-      if (!nav || !list || list.classList.contains('hidden')) return;
-      if (document.querySelector('.modal-backdrop.open')) {
-        closeExampleScenarioList();
-        return;
-      }
-      const headerH = updateHeaderHeightVar();
-      const rect = nav.getBoundingClientRect();
-      const roomAbove = Math.max(0, rect.top - headerH - 8);
-      const roomBelow = Math.max(0, window.innerHeight - rect.bottom - 10);
-      const desiredHeight = Math.min(list.scrollHeight, 360);
-      const direction = roomBelow >= desiredHeight || roomBelow >= roomAbove ? 'down' : 'up';
-      const availableRoom = direction === 'up' ? roomAbove : roomBelow;
-      list.dataset.direction = direction;
-      list.style.maxHeight = `${Math.min(360, availableRoom)}px`;
-    }
-
-    function setExampleScenarioListOpen(open) {
-      if (!temporaryExampleView) return;
-      const list = document.getElementById('example-mode-scenario-list');
-      const toggle = document.getElementById('btn-example-scenario-toggle');
-      if (!list || !toggle) return;
-      list.classList.toggle('hidden', !open);
-      toggle.setAttribute('aria-expanded', String(open));
-      if (open) requestAnimationFrame(positionExampleScenarioList);
-      else {
-        list.style.maxHeight = '';
-        delete list.dataset.direction;
-      }
-    }
-
-    function renderExampleModeNavigation() {
-      const tabNav = document.getElementById('tab-nav');
-      const exampleNav = document.getElementById('example-mode-nav');
-      const scenarioName = document.getElementById('example-mode-scenario-name');
-      const scenarioList = document.getElementById('example-mode-scenario-list');
-      if (!tabNav || !exampleNav || !scenarioName || !scenarioList) return;
-
-      tabNav.classList.toggle('hidden', temporaryExampleView);
-      tabNav.inert = temporaryExampleView;
-      tabNav.setAttribute('aria-hidden', String(temporaryExampleView));
-      exampleNav.classList.toggle('hidden', !temporaryExampleView);
-      exampleNav.inert = !temporaryExampleView;
-      exampleNav.setAttribute('aria-hidden', String(!temporaryExampleView));
-
-      if (!temporaryExampleView || !activeExampleScenario) {
-        closeExampleScenarioList();
-        return;
-      }
-      scenarioName.textContent = activeExampleScenario.title;
-      scenarioList.innerHTML = EXAMPLE_SCENARIOS.map((scenario, index) => {
-        const tabButton = tabNav.querySelector(`.tab-btn[data-tab="${scenario.tab}"]`);
-        const tabIcon = tabButton?.querySelector('.tab-icon')?.outerHTML || '';
-        const tabName = tabButton?.querySelector('.tab-label-full')?.textContent.trim() || `탭 ${scenario.tab}`;
-        return `
-          <button
-            type="button"
-            class="example-mode-scenario-option ${scenario === activeExampleScenario ? 'active' : ''}"
-            role="option"
-            aria-selected="${scenario === activeExampleScenario}"
-            data-example-scenario-choice="${index}"
-          >
-            <span class="example-mode-scenario-tab">${tabIcon}<span>${escapeHTML(tabName)}</span></span>
-            <span class="example-mode-scenario-title">${escapeHTML(scenario.title)}</span>
-          </button>
-        `;
-      }).join('');
-      closeExampleScenarioList();
-    }
-
     function renderAll(forceStep2 = false) {
-      document.body.classList.toggle('temporary-example-view', temporaryExampleView);
-      renderExampleModeNavigation();
       updateTabButtons();
       renderTabGuide();
       renderStep1();
       renderStep2(forceStep2);
       renderStep3();
-      renderExampleScenarioLabels();
-      ['step1-card', 'step2-card', 'step3-card'].forEach(id => {
-        const card = document.getElementById(id);
-        if (card) card.inert = temporaryExampleView;
-      });
-      if (temporaryExampleView) {
-        ['step1-container', 'step2-container', 'relic-bar-container'].forEach(id => {
-          document.getElementById(id)?.querySelectorAll('input, select, textarea, button').forEach(control => {
-            control.disabled = true;
-          });
-        });
-      }
       requestAnimationFrame(updateStickyTabState);
     }
 
@@ -4752,56 +4589,9 @@
       btn.addEventListener('click', () => {
         appState.activeTab = btn.dataset.tab;
         appState.openAccordionUid = null;
+        updateTabHash();
         renderAll(true);
       });
-    });
-
-    const exampleModeNav = document.getElementById('example-mode-nav');
-    exampleModeNav.addEventListener('click', e => {
-      const toggle = e.target.closest('#btn-example-scenario-toggle');
-      if (toggle) {
-        const list = document.getElementById('example-mode-scenario-list');
-        setExampleScenarioListOpen(Boolean(list?.classList.contains('hidden')));
-        return;
-      }
-
-      const choice = e.target.closest('[data-example-scenario-choice]');
-      if (choice) {
-        const scenarioIndex = Number(choice.dataset.exampleScenarioChoice);
-        closeExampleScenarioList();
-        enterExampleScenario(scenarioIndex);
-        return;
-      }
-
-      if (e.target.closest('#btn-example-mode-exit')) {
-        restoreLocalViewSnapshot();
-      }
-    });
-
-    exampleModeNav.addEventListener('keydown', e => {
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-      const options = [...exampleModeNav.querySelectorAll('[data-example-scenario-choice]')];
-      const toggle = document.getElementById('btn-example-scenario-toggle');
-      if (e.target === toggle) {
-        e.preventDefault();
-        setExampleScenarioListOpen(true);
-        const firstOption = e.key === 'ArrowDown' ? options[0] : options[options.length - 1];
-        requestAnimationFrame(() => firstOption?.focus());
-        return;
-      }
-      const index = options.indexOf(e.target);
-      if (index < 0 || !options.length) return;
-      e.preventDefault();
-      const next = e.key === 'ArrowDown'
-        ? (index + 1) % options.length
-        : (index - 1 + options.length) % options.length;
-      options[next].focus();
-    });
-
-    document.addEventListener('click', e => {
-      if (temporaryExampleView && !exampleModeNav.contains(e.target)) {
-        closeExampleScenarioList();
-      }
     });
 
     // Step 1 현재 탭 입력 즉시 초기화
@@ -4887,8 +4677,6 @@
         renderScenarioGuideCards();
         return;
       }
-      const scenarioButton = e.target.closest('[data-example-scenario]');
-      if (scenarioButton) enterExampleScenario(Number(scenarioButton.dataset.exampleScenario));
     });
     document.getElementById('btn-scenario-guide-close').addEventListener('click', closeScenarioGuideModal);
     document.getElementById('btn-scenario-guide-close-x').addEventListener('click', closeScenarioGuideModal);
@@ -4971,6 +4759,7 @@
         if (target === 'A') appState.tabA.mode = modeBtn.dataset.mode;
         if (target === 'D') appState.tabD.mode = modeBtn.dataset.mode;
         appState.openAccordionUid = null;
+        updateTabHash();
         renderAll(true);
         return;
       }
@@ -5121,9 +4910,6 @@
     }
 
     document.getElementById('btn-preset-management').addEventListener('click', () => {
-      if (temporaryExampleView) {
-        return;
-      }
       openPresetManagementModal('stats');
     });
     document.getElementById('btn-preset-management-close').addEventListener('click', closePresetManagementModal);
@@ -5175,7 +4961,7 @@
         return;
       }
       if (e.target.closest('#btn-preset-management-reset-all')) {
-        if (appState.sharedView || temporaryExampleView) return;
+        if (appState.sharedView) return;
         closePresetManagementModal();
         openResetModal('all');
         return;
@@ -5406,6 +5192,14 @@
 
     // Step 2 현재 스탯 & 딜 비중 입력 이벤트 위임
     document.getElementById('step2-container').addEventListener('input', e => {
+      if (e.target.id === 'input-char-level') {
+        const value = e.target.value.replace(/[^0-9]/g, '');
+        e.target.value = value;
+        appState.current.charLevel = value;
+        saveCurrentState();
+        renderStep3();
+        return;
+      }
       const statInp = e.target.closest('.current-stat-input');
       if (statInp) {
         const key = statInp.dataset.key;
@@ -5538,7 +5332,7 @@
       }
 
       if (e.target.closest('#btn-preset-delete')) {
-        if (appState.presets.length <= 1 || temporaryExampleView) return;
+        if (appState.presets.length <= 1) return;
         const idx = appState.presets.findIndex(p => p.id === appState.activePresetId);
         if (idx !== -1) {
           const removedName = appState.presets[idx].name;
@@ -5794,7 +5588,7 @@
     }
 
     document.getElementById('btn-step2-reset').addEventListener('click', () => {
-      if (appState.sharedView || temporaryExampleView) return;
+      if (appState.sharedView) return;
       openResetModal('current');
     });
     document.getElementById('btn-modal-cancel').addEventListener('click', closeResetModal);
@@ -5916,22 +5710,6 @@
 
     // 패치노트 모달
     const patchNotesModal = document.getElementById('patch-notes-modal');
-    const calculatorAboutModal = document.getElementById('calculator-about-modal');
-    function openCalculatorAboutModal() {
-      calculatorAboutModal.classList.add('open');
-      bindScrollBounceArea(calculatorAboutModal.querySelector('.long-modal-body'));
-      updateFloatingResultChip();
-    }
-    function closeCalculatorAboutModal() {
-      calculatorAboutModal.classList.remove('open');
-      updateFloatingResultChip();
-    }
-    document.getElementById('btn-about-calculator').addEventListener('click', openCalculatorAboutModal);
-    document.getElementById('btn-about-close').addEventListener('click', closeCalculatorAboutModal);
-    document.getElementById('btn-about-close-x').addEventListener('click', closeCalculatorAboutModal);
-    calculatorAboutModal.addEventListener('click', e => {
-      if (e.target === calculatorAboutModal) closeCalculatorAboutModal();
-    });
 
     function openPatchNotesModal() {
       patchNotesModal.classList.add('open');
@@ -5949,20 +5727,12 @@
     });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        const scenarioList = document.getElementById('example-mode-scenario-list');
-        if (temporaryExampleView && scenarioList && !scenarioList.classList.contains('hidden')) {
-          closeExampleScenarioList();
-          document.getElementById('btn-example-scenario-toggle')?.focus();
-          e.preventDefault();
-          return;
-        }
         closeResetModal();
         closeWarningsModal();
         closeSwapApplyModal();
         closePatchNotesModal();
         closeShareImageModal();
         closePresetManagementModal();
-        closeCalculatorAboutModal();
         closeScenarioGuideModal();
         if (appState.presetPanelMode) {
           appState.presetPanelMode = null;
@@ -6232,7 +6002,6 @@
     // (3) 스크롤 시 상단 탭(A·B·C·D) 고정 + 모바일 컴팩트 변형
     const siteHeaderEl = document.querySelector('.site-header');
     const tabNavEl = document.getElementById('tab-nav');
-    const exampleModeNavEl = document.getElementById('example-mode-nav');
     const tabNavSentinelEl = document.getElementById('tab-nav-sentinel');
     let stickyTicking = false;
 
@@ -6244,19 +6013,17 @@
     }
 
     function updateStickyTabState() {
-      if (!tabNavEl || !exampleModeNavEl || !tabNavSentinelEl) return;
+      if (!tabNavEl || !tabNavSentinelEl) return;
       const headerH = updateHeaderHeightVar();
+      if (document.body.classList.contains('about-view')) return;
       const sentinelTop = tabNavSentinelEl.getBoundingClientRect().top;
       const isStuck = sentinelTop <= headerH + 8;
-      const activeNav = temporaryExampleView ? exampleModeNavEl : tabNavEl;
-      const activeChanged = activeNav.classList.contains('is-stuck') !== isStuck;
-      tabNavEl.classList.toggle('is-stuck', activeNav === tabNavEl && isStuck);
-      exampleModeNavEl.classList.toggle('is-stuck', activeNav === exampleModeNavEl && isStuck);
-      if (activeChanged && activeNav === tabNavEl) {
+      const activeChanged = tabNavEl.classList.contains('is-stuck') !== isStuck;
+      tabNavEl.classList.toggle('is-stuck', isStuck);
+      if (activeChanged) {
         updateTabSlider(false);
         requestAnimationFrame(() => updateTabSlider(false));
       }
-      positionExampleScenarioList();
     }
 
     window.addEventListener('scroll', () => {
@@ -6275,7 +6042,6 @@
       updateTabSlider(false);
       updateModeSegmentSliders();
       updateFloatingResultChip();
-      positionExampleScenarioList();
     }, { passive: true });
 
     if (document.fonts && document.fonts.ready) {
@@ -6377,7 +6143,7 @@
 
     function updateFloatingResultChip() {
       if (!floatingChipEl) return;
-      if (temporaryExampleView) {
+      if (document.body.classList.contains('about-view')) {
         floatingChipEl.classList.remove('visible', 'chip-gain', 'chip-loss');
         return;
       }
@@ -6419,8 +6185,119 @@
     /* =========================================================================
        13. 초기 실행
     ========================================================================= */
+    let lastCalcScrollY = 0;
+    let enteredAboutFromApp = false;
+    let activeSharedHash = '';
+
+    function getCurrentTabHash() {
+      if (appState.activeTab === 'C') return '#swap';
+      if (appState.activeTab === 'D') return appState.tabD.mode === 'composite' ? '#conv-group' : '#conv-stat';
+      return appState.tabA.mode === 'composite' ? '#eff-group' : '#eff-stat';
+    }
+
+    function updateTabHash() {
+      if (appState.sharedView || location.hash.startsWith('#s=')) return;
+      history.replaceState(null, '', getCurrentTabHash());
+    }
+
+    function syncRouteView() {
+      const main = document.querySelector('main.main-container');
+      const about = document.getElementById('about-page-view');
+      const wasAbout = document.body.classList.contains('about-view');
+      const hash = location.hash;
+
+      if (hash.startsWith('#s=')) {
+        document.body.classList.remove('about-view');
+        about.classList.add('hidden');
+        main.classList.remove('hidden');
+        floatingChipEl.classList.remove('hidden');
+        if (hash !== activeSharedHash || !appState.sharedView) {
+          if (enterSharedViewFromHash()) {
+            activeSharedHash = hash;
+            document.getElementById('shared-view-message').textContent =
+              '공유된 계산 결과를 보고 있습니다 (내 프리셋에 저장되지 않음)';
+            document.getElementById('shared-view-banner').classList.remove('hidden');
+            document.getElementById('btn-return-to-my-data').classList.remove('hidden');
+          } else {
+            activeSharedHash = '';
+            history.replaceState(null, '', getCurrentTabHash());
+          }
+        }
+      } else if (hash === '#about') {
+        closeResetModal();
+        closeWarningsModal();
+        closeSwapApplyModal();
+        closePatchNotesModal();
+        closeShareImageModal();
+        closePresetManagementModal();
+        closeScenarioGuideModal();
+        document.body.classList.add('about-view');
+        main.classList.add('hidden');
+        floatingChipEl.classList.add('hidden');
+        about.classList.remove('hidden');
+        updateHeaderHeightVar();
+        window.scrollTo(0, 0);
+        return;
+      } else {
+        if (appState.sharedView) restoreLocalViewSnapshot(false);
+        activeSharedHash = '';
+        document.body.classList.remove('about-view');
+        about.classList.add('hidden');
+        main.classList.remove('hidden');
+        floatingChipEl.classList.remove('hidden');
+        const routes = {
+          '#eff-stat': ['A', 'individual'], '#eff-group': ['A', 'composite'],
+          '#swap': ['C'], '#conv-stat': ['D', 'individual'], '#conv-group': ['D', 'composite'],
+          '#eff': ['A', 'individual'], '#conv': ['D', 'individual'],
+        };
+        const route = routes[hash];
+        if (route) {
+          appState.activeTab = route[0];
+          if (route[0] === 'A') appState.tabA.mode = route[1];
+          if (route[0] === 'D') appState.tabD.mode = route[1];
+          if (hash === '#eff' || hash === '#conv') history.replaceState(null, '', getCurrentTabHash());
+        }
+      }
+
+      renderAll(true);
+      updateFloatingResultChip();
+      if (wasAbout && enteredAboutFromApp) {
+        enteredAboutFromApp = false;
+        requestAnimationFrame(() => window.scrollTo(0, lastCalcScrollY));
+      }
+    }
+
+    document.getElementById('btn-about-calculator').addEventListener('click', () => {
+      lastCalcScrollY = window.scrollY;
+      enteredAboutFromApp = true;
+      location.hash = '#about';
+    });
+    document.getElementById('btn-about-back').addEventListener('click', () => {
+      if (enteredAboutFromApp) {
+        history.back();
+      } else {
+        history.replaceState(null, '', getCurrentTabHash());
+        syncRouteView();
+      }
+    });
+    document.getElementById('about-page-view').addEventListener('click', event => {
+      const sectionButton = event.target.closest('[data-about-section]');
+      if (sectionButton) {
+        document.getElementById(sectionButton.dataset.aboutSection)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      const tabButton = event.target.closest('[data-go-tab]');
+      if (tabButton) {
+        enteredAboutFromApp = false;
+        history.replaceState(null, '', tabButton.dataset.goTab);
+        syncRouteView();
+        window.scrollTo(0, 0);
+      }
+    });
+    window.addEventListener('hashchange', syncRouteView);
+
     (function init() {
-      let savedTheme = 'light';
+      let savedTheme = 'dark';
       let savedBannerCollapsed = true;
       try {
         const t = localStorage.getItem(STORAGE_KEY_THEME);
@@ -6430,13 +6307,7 @@
       } catch (e) {}
       applyTheme(savedTheme);
       applyBannerCollapsed(savedBannerCollapsed, false);
-      if (enterSharedViewFromHash()) {
-        document.getElementById('shared-view-message').textContent =
-          '공유된 계산 결과를 보고 있습니다 (내 프리셋에 저장되지 않음)';
-        document.getElementById('shared-view-banner').classList.remove('hidden');
-        document.getElementById('btn-return-to-my-data').classList.remove('hidden');
-      }
-      renderAll(true);
+      syncRouteView();
       updateStickyTabState();
       updateTabSlider(false);
       updateFloatingResultChip();

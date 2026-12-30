@@ -711,65 +711,6 @@
       min-width: 0;
     }
 
-    body.temporary-example-view #step1-card,
-    body.temporary-example-view #step2-card,
-    body.temporary-example-view #step3-card {
-      border-color: #d97706;
-      border-left: 4px solid #d97706;
-      background:
-        linear-gradient(135deg, rgba(254, 243, 199, 0.5), transparent 62%),
-        var(--bg-card);
-      box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.12), var(--shadow-sm);
-    }
-
-    .dark body.temporary-example-view #step1-card,
-    .dark body.temporary-example-view #step2-card,
-    .dark body.temporary-example-view #step3-card {
-      border-color: #f59e0b;
-      border-left: 4px solid #f59e0b;
-      background:
-        linear-gradient(135deg, rgba(120, 53, 15, 0.24), transparent 62%),
-        var(--bg-card);
-      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.16), var(--shadow-sm);
-    }
-
-    .example-scenario-context {
-      display: inline-flex;
-      flex: 1 1 100%;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 7px;
-      min-width: 0;
-      padding-left: 38px;
-      color: #92400e;
-      font-size: 12px;
-      font-weight: 700;
-      line-height: 1.4;
-    }
-
-    .example-scenario-badge {
-      flex: 0 0 auto;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: #fef3c7;
-      color: #92400e;
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .dark .example-scenario-context {
-      color: #fde68a;
-    }
-
-    .dark .example-scenario-badge {
-      background: rgba(251, 191, 36, 0.18);
-      color: #fde68a;
-    }
-
-    body.temporary-example-view .card-title-wrap {
-      flex-wrap: wrap;
-    }
-
     @media (min-width: 640px) {
       .card {
         padding: 24px;
@@ -3025,215 +2966,7 @@
       display: none;
     }
 
-    .example-mode-nav {
-      display: block;
-      z-index: 42;
-      overflow: visible;
-    }
-
-    .example-mode-nav.hidden {
-      display: none !important;
-    }
-
-    .example-mode-nav.is-stuck {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .example-mode-controls {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .example-mode-scenario-switcher {
-      position: relative;
-      min-width: 0;
-    }
-
-    .example-mode-scenario-trigger,
-    .example-mode-exit-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
-      min-height: 44px;
-      padding: 8px 12px;
-      border: 1px solid var(--border-main);
-      border-radius: 11px;
-      font: inherit;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .example-mode-scenario-trigger {
-      background: var(--bg-sub);
-      color: var(--text-primary);
-      text-align: left;
-    }
-
-    .example-mode-scenario-trigger:focus-visible,
-    .example-mode-exit-btn:focus-visible,
-    .example-mode-scenario-option:focus-visible {
-      outline: 2.5px solid var(--ring-focus);
-      outline-offset: 2px;
-    }
-
-    #example-mode-scenario-name {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .example-mode-exit-btn {
-      justify-content: center;
-      min-width: 120px;
-      border-color: #b45309;
-      background: #b45309;
-      color: #ffffff;
-      white-space: nowrap;
-    }
-
-    .example-mode-exit-btn:hover {
-      border-color: #92400e;
-      background: #92400e;
-    }
-
-    .dark .example-mode-exit-btn {
-      border-color: #fbbf24;
-      background: #fbbf24;
-      color: #1c1917;
-    }
-
-    .dark .example-mode-exit-btn:hover {
-      border-color: #fcd34d;
-      background: #fcd34d;
-    }
-
-    .example-mode-scenario-list {
-      position: absolute;
-      z-index: 60;
-      left: 0;
-      width: min(460px, calc(100vw - 32px));
-      max-height: min(68vh, 360px);
-      overflow-x: hidden;
-      overflow-y: auto;
-      padding: 6px;
-      border: 1px solid var(--border-main);
-      border-radius: 12px;
-      background: var(--bg-card);
-      box-shadow: var(--shadow-md);
-      overscroll-behavior: contain;
-    }
-
-    .example-mode-scenario-list.hidden {
-      display: none !important;
-    }
-
-    .example-mode-scenario-list[data-direction="down"] {
-      top: calc(100% + 8px);
-    }
-
-    .example-mode-scenario-list[data-direction="up"] {
-      bottom: calc(100% + 8px);
-    }
-
-    .example-mode-scenario-option {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      justify-items: start;
-      gap: 3px;
-      width: 100%;
-      min-height: 52px;
-      padding: 9px 11px;
-      border: 0;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--text-primary);
-      font: inherit;
-      font-size: 12.5px;
-      font-weight: 650;
-      line-height: 1.4;
-      text-align: left;
-      white-space: normal;
-      cursor: pointer;
-    }
-
-    .example-mode-scenario-tab {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--text-secondary);
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .example-mode-scenario-tab .tab-icon,
-    .example-mode-scenario-tab .tab-icon svg {
-      width: 16px;
-      height: 16px;
-    }
-
-    .example-mode-scenario-title {
-      font-size: 12.5px;
-      font-weight: 700;
-    }
-
-    .example-mode-scenario-option:hover,
-    .example-mode-scenario-option.active {
-      background: #fef3c7;
-      color: #92400e;
-    }
-
-    .example-mode-scenario-option:hover .example-mode-scenario-tab,
-    .example-mode-scenario-option.active .example-mode-scenario-tab {
-      color: #92400e;
-    }
-
-    .dark .example-mode-scenario-option:hover,
-    .dark .example-mode-scenario-option.active {
-      background: rgba(251, 191, 36, 0.18);
-      color: #fde68a;
-    }
-
-    .dark .example-mode-scenario-option:hover .example-mode-scenario-tab,
-    .dark .example-mode-scenario-option.active .example-mode-scenario-tab {
-      color: #fde68a;
-    }
-
-    body.temporary-example-view #step1-card,
-    body.temporary-example-view #step2-card,
-    body.temporary-example-view #step3-card {
-      pointer-events: none;
-    }
-
-    body.temporary-example-view #btn-preset-management {
-      pointer-events: none;
-      cursor: default;
-    }
-
-    body.temporary-example-view #btn-preset-management:disabled {
-      opacity: 1;
-    }
-
-    body.temporary-example-view #btn-return-to-my-data {
-      display: none;
-    }
-
     @media (max-width: 639px) {
-      .example-mode-controls {
-        gap: 6px;
-      }
-
-      .example-mode-exit-btn {
-        min-width: 108px;
-        padding: 8px 9px;
-        font-size: 12px;
-      }
-
       .tab-nav.is-stuck {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 4px;
@@ -3255,10 +2988,6 @@
         display: inline-block;
       }
 
-      .example-mode-nav.is-stuck {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0;
-      }
     }
 
     /* (3) 아코디언 전용 탄성 바운스백 + 하단 스크롤 페이드 */
@@ -4930,15 +4659,10 @@
       flex: 0 0 15px;
     }
 
-    .long-info-modal-box,
     .scenario-guide-modal-box {
       max-height: 88vh;
       min-height: 0;
       overflow: hidden;
-    }
-
-    .long-info-modal-box {
-      max-width: 720px;
     }
 
     .scenario-guide-modal-box {
@@ -5069,6 +4793,7 @@
 
     .scenario-example-copy {
       min-width: 0;
+      flex: 1;
     }
 
     .scenario-example-copy h3 {
@@ -5101,9 +4826,121 @@
         gap: 9px;
       }
 
-      .scenario-example-card .btn {
-        align-self: flex-end;
-      }
+    }
+
+    .about-back-btn {
+      display: none;
+    }
+
+    body.about-view .brand,
+    body.about-view #btn-preset-management {
+      display: none;
+    }
+
+    body.about-view .about-back-btn {
+      display: inline-flex;
+    }
+
+    body.about-view .header-inner {
+      flex-wrap: nowrap;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+
+    .about-section-nav {
+      position: sticky;
+      top: var(--header-h, 60px);
+      z-index: 20;
+      overflow-x: auto;
+      background: var(--bg-page);
+      border-bottom: 1px solid var(--border-main);
+      scrollbar-width: thin;
+    }
+
+    .about-section-nav-inner {
+      display: flex;
+      width: max-content;
+      min-width: min(100%, 896px);
+      max-width: 896px;
+      margin: 0 auto;
+      padding: 6px 12px;
+      gap: 4px;
+    }
+
+    .about-section-nav button {
+      flex: 0 0 auto;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .about-section-nav button:hover,
+    .about-section-nav button:focus-visible {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .about-page-content {
+      max-width: 896px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    .about-page-content h1 {
+      margin-bottom: 18px;
+      color: var(--text-primary);
+      font-size: 22px;
+    }
+
+    .about-page-content .about-section-card {
+      scroll-margin-top: calc(var(--header-h, 60px) + 60px);
+      border-radius: 8px;
+    }
+
+    .about-page-content .about-section-card h3:not(:first-child) {
+      margin-top: 16px;
+    }
+
+    .about-page-content [data-go-tab] {
+      margin-top: 12px;
+    }
+
+    :root {
+      --unique-potential-color: #b45309;
+    }
+
+    .dark {
+      --unique-potential-color: #fbbf24;
+    }
+
+    .unique-potential-name {
+      color: var(--unique-potential-color);
+      font-weight: 700;
+    }
+
+    .unique-potential-heading {
+      margin: 8px 8px 4px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-main);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .missing-current-note {
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    @media (max-width: 639px) {
+      .about-section-nav-inner { padding: 4px 8px; }
+      .about-section-nav button { padding: 7px 8px; font-size: 12px; }
     }
 
     /* Step 4 visual polish */

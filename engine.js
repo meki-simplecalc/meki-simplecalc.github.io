@@ -18,6 +18,8 @@
       { id: 'minDmg',       name: '최소 데미지 배율 %',   unit: '%', isFlat: false },
       { id: 'maxDmg',       name: '최대 데미지 배율 %',   unit: '%', isFlat: false },
       { id: 'finalDmg',     name: '최종 데미지 %',        unit: '%', isFlat: false },
+      { id: 'mainStatPerLevel', name: '1레벨당 주스탯+', unit: '', isFlat: true, isUniquePotential: true, baseStat: 'mainStatFlat' },
+      { id: 'mainStatPctPer4Levels', name: '4레벨당 주스탯%', unit: '%', isFlat: false, isUniquePotential: true, baseStat: 'mainStatPct' },
     ];
 
     const STAT_MAP = Object.fromEntries(STATS.map(s => [s.id, s]));
@@ -79,6 +81,8 @@
       minDmg: 10,
       maxDmg: 10,
       finalDmg: 10,
+      mainStatPerLevel: 1,
+      mainStatPctPer4Levels: 1,
     });
 
     const RELICS = [
@@ -315,6 +319,19 @@
 
       if (validRemoved.length === 0 && validAdded.length === 0) {
         return { status: 'uncalculable', message: '현재 스탯 또는 계산 대상을 입력해 주세요.' };
+      }
+
+      const uniqueRows = [...validRemoved, ...validAdded].filter(row => STAT_MAP[row.statId].isUniquePotential);
+      if (uniqueRows.length) {
+        const level = Number(currentState.charLevel);
+        if (!Number.isInteger(level) || level <= 0 ||
+            (uniqueRows.some(row => row.statId === 'mainStatPctPer4Levels') && level < 4)) {
+          return { status: 'uncalculable', missing: ['캐릭터 레벨'], message: '캐릭터 레벨을 확인해 주세요.' };
+        }
+        for (const row of uniqueRows) {
+          row.val *= row.statId === 'mainStatPerLevel' ? level : Math.floor(level / 4);
+          row.statId = STAT_MAP[row.statId].baseStat;
+        }
       }
 
       const cur = currentState.stats;
@@ -986,7 +1003,19 @@
             hasFinalDmg = true;
             continue;
           }
-          delta[row.statId] = (delta[row.statId] || 0) + sign * value;
+          const stat = STAT_MAP[row.statId];
+          let statId = row.statId;
+          let convertedValue = value;
+          if (stat.isUniquePotential) {
+            const level = Number(currentState.charLevel);
+            const factor = statId === 'mainStatPerLevel' ? level : Math.floor(level / 4);
+            if (!Number.isInteger(level) || level <= 0 || factor <= 0) {
+              return { status: 'missing', message: '캐릭터 레벨을 확인해 주세요.' };
+            }
+            statId = stat.baseStat;
+            convertedValue *= factor;
+          }
+          delta[statId] = (delta[statId] || 0) + sign * convertedValue;
         }
       }
 
@@ -1105,6 +1134,16 @@
       const unit = stat.unit;
       const cur = currentState.stats;
       const rel = currentState.relics || getDefaultRelicsState();
+
+      if (stat.isUniquePotential) {
+        const level = Number(currentState.charLevel);
+        const factor = statId === 'mainStatPerLevel' ? level : Math.floor(level / 4);
+        if (!Number.isInteger(level) || level <= 0 || factor <= 0) {
+          return { status: 'missing', label, missing: ['캐릭터 레벨'] };
+        }
+        const result = calcStatForTargetRate(stat.baseStat, targetRate, currentState, options);
+        return result.status === 'ok' ? { ...result, label, unit, value: result.value / factor } : { ...result, label };
+      }
 
       if (targetRate <= 0) {
         return { status: 'ok', label, value: 0, unit };
