@@ -1319,6 +1319,14 @@
       color: var(--text-primary);
     }
 
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+
     .field-help {
       font-size: 13.5px;
       color: var(--text-secondary);
@@ -1332,8 +1340,18 @@
       line-height: 1.35;
     }
 
-    .field-warn-help .badge-i {
-      margin-left: 0;
+    .field-label-row .field-warn-help {
+      font-size: 11px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .field-label-row .field-warn-help .badge-i {
+      width: 14px;
+      height: 14px;
+      font-size: 10px;
+      margin: 0 3px 0 0;
+      vertical-align: -2px;
     }
 
     .field-warn-help strong {
@@ -2850,6 +2868,17 @@
       font-size: 14px;
       line-height: 1.55;
       color: var(--text-primary);
+    }
+
+    .patch-items .tab-icon,
+    .patch-items .tab-icon svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .patch-items .tab-icon {
+      margin-right: 2px;
+      vertical-align: -2px;
     }
 
     /* =========================================================================

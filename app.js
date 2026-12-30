@@ -2225,7 +2225,12 @@
         const val = appState.current.stats[key] ?? '';
         html += `
           <div class="field-group">
-            <label for="cur_${key}" class="field-label">${meta.label}</label>
+            <div class="field-label-row">
+              <label for="cur_${key}" class="field-label">${meta.label}</label>
+              ${key === 'atkFlat' || key === 'mainStatFlat'
+                ? `<span class="field-warn-help"><span class="badge-i" aria-hidden="true">i</span>클릭 후 '<strong>+</strong>' 입력</span>`
+                : ''}
+            </div>
             <div class="input-wrap-full">
               <input
                 id="cur_${key}"
@@ -2239,7 +2244,6 @@
               />
               ${meta.unit ? `<span class="input-unit">${meta.unit}</span>` : ''}
             </div>
-            ${key === 'atkFlat' || key === 'mainStatFlat' ? `<p class="field-warn-help"><span class="badge-i" aria-hidden="true">i</span> 버튼 클릭 후 '<strong>+</strong>' 값 입력</p>` : ''}
             ${key === 'monsterDefense' ? `
               <p class="field-help">
                 몬스터 방어력을 모르신다면
