@@ -206,19 +206,19 @@
         <button type="button" class="about-update-chip" data-about-section="about-patch-notes"><span data-app-version>v2.0</span> 패치노트 <span aria-hidden="true">→</span></button>
       </div>
       <section id="about-principles" class="about-section-card">
-        <span class="about-core-badge">핵심 원칙</span>
-        <h3>⚡️ 입력은 최소한으로, 계산은 빠르게</h3>
+        <h3 class="about-principles-title">🎯 핵심 원칙</h3>
+        <h4>⚡️ 입력은 최소한으로, 계산은 빠르게</h4>
         <p>게임 중 계산기가 필요한 대부분의 상황에서는 몇 가지 현재 스탯 값만 있어도 충분합니다. <strong class="about-brand-name">메키 간편계산기</strong>는 전체 프리셋의 수십 가지 스탯을 매번 입력해야 하는 진입장벽을 줄이고 계산에 꼭 필요한 현재 스탯만을 입력받도록 설계됐습니다.</p>
         <figure class="about-figure"><img src="./images/about/01-min-input.png" width="789" height="494" alt="최대 데미지 효율 계산에 필요한 현재 스탯 입력 예시" loading="lazy"><figcaption>최대 데미지 효율 계산시 현재의 최소/최대 데미지 값만을 요구합니다.</figcaption></figure>
         <p>이렇게 계산기에서 입력한 스탯은 자동으로 프리셋 스탯으로 저장(브라우저 로컬 저장, 외부 전송 X)되어 프리셋을 별도로 입력할 필요가 없습니다.</p>
-        <h3>✅ 계산 과정 투명 공개</h3>
+        <h4>✅ 계산 과정 투명 공개</h4>
         <p>모든 계산 결과의 계산과정을 공개하여 누구나 검증할 수 있습니다.</p>
-        <h3>⚖️ 편의성과 정확도의 균형</h3>
+        <h4>⚖️ 편의성과 정확도의 균형</h4>
         <p>입력 편의성과 정확도의 균형을 위해 일부 스탯에 데이터 기반 근사 모델을 적용했습니다. (자세한 내용은 <a href="#about-models" data-about-section="about-models">근사 계산 모델</a>을 참고해 주세요.)</p>
       </section>
       <section id="about-relics" class="about-section-card">
         <h3>유물</h3>
-        <p><strong class="about-brand-name">계산 결과에 직접적인 영향을 끼칠 수 있는 주요 유물 5종(육각 수정 목걸이, 고대의 책, 순환의 고리, 감정의 물병, 헬레나의 오래된 장갑)을 고려한 계산을 지원합니다.</p>
+        <p>계산 결과에 직접적인 영향을 끼칠 수 있는 주요 유물 5종(육각 수정 목걸이, 고대의 책, 순환의 고리, 감정의 물병, 헬레나의 오래된 장갑)을 고려한 계산을 지원합니다.</p>
         <p>스탯 입력과 마찬가지로, 모든 유물의 장착 여부와 각성 수치를 전부 입력할 필요가 없으며 계산에 필요한 유물에 대해서만 입력을 요구합니다.</p>
         <figure class="about-figure"><img src="./images/about/02-relics.png" width="776" height="788" alt="공격 속도와 크리티컬 확률 계산에 필요한 유물 입력 예시" loading="lazy"><figcaption>공격 속도와 크리티컬 확률 효율 계산 시 책, 고리, 물병, 장갑의 장착 여부 및 각성 수치 입력을 요구하며, 계산에 정확히 반영합니다.</figcaption></figure>
         <p class="about-note">* 유물 장착에 따른 부가 효과를 계산 시에 고려하는 것이며, 유물 자체의 DPS 효율이나 유물 교체 기능은 직접 지원하지 않습니다.</p>
@@ -255,7 +255,7 @@
       </section>
       <section id="about-presets" class="about-section-card">
         <h3>프리셋</h3>
-        <p><strong class="about-brand-name">현재 스탯과 유물 설정을 프리셋별로 저장해 계산기와 연동합니다.</p>
+        <p>현재 스탯과 유물 설정을 프리셋별로 저장해 계산기와 연동합니다.</p>
         <figure class="about-figure"><img src="./images/about/09-preset-stats.png" width="581" height="755" alt="프리셋 관리 창의 스탯 설정 예시" loading="lazy"><figcaption>프리셋 관리 창의 예시이며, 미리 입력하지 않아도 계산기 사용에 따라 현재 스탯 값이 채워집니다.</figcaption></figure>
         <p>'기준 단위' 만큼의 변화량이 DPS를 얼마나 변화시키는지를 나타내는 '구간 효율'을 표기하여 각 스탯들의 효율을 가늠할 수 있습니다. 구간 효율이 높은 순으로 스탯들을 정렬해 볼 수도 있으며, 기준 단위 수치는 사용자 선호에 맞게 자유로운 수정이 가능합니다.</p>
         <figure class="about-figure"><img src="./images/about/10-preset-relics.png" width="562" height="436" alt="프리셋 관리 창의 유물 설정 예시" loading="lazy"><figcaption>프리셋 관리 창에서 지원하는 5종 유물의 장착 여부 및 각성을 확인·조정할 수 있으며, 계산기 사용에 따라 반영됩니다.</figcaption></figure>

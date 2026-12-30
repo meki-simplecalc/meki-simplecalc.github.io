@@ -6621,6 +6621,7 @@
       const about = document.getElementById('about-page-view');
       const wasAbout = document.body.classList.contains('about-view');
       const hash = location.hash;
+      if (hash !== '#about') clearAboutNavTarget();
 
       if (hash.startsWith('#s=')) {
         document.body.classList.remove('about-view');
@@ -6652,15 +6653,15 @@
         floatingChipEl.classList.add('hidden');
         about.classList.remove('hidden');
         updateHeaderHeightVar();
-        requestAnimationFrame(updateAboutNavActive);
         const target = pendingAboutScrollTarget;
         pendingAboutScrollTarget = null;
         if (target) {
           requestAnimationFrame(() => {
-            if (location.hash === '#about') document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (location.hash === '#about') scrollToAboutSection(target);
           });
         } else {
           window.scrollTo(0, 0);
+          requestAnimationFrame(() => updateAboutNavActive(true));
         }
         return;
       } else {
@@ -6703,31 +6704,84 @@
       location.hash = '#about';
     }
 
-    function updateAboutNavActive() {
-      if (!document.body.classList.contains('about-view')) return;
+    let aboutNavTarget = null;
+    let aboutNavSettleTimer = null;
+
+    function clearAboutNavTarget() {
+      aboutNavTarget = null;
+      if (aboutNavSettleTimer !== null) clearTimeout(aboutNavSettleTimer);
+      aboutNavSettleTimer = null;
+    }
+
+    function setAboutNavActive(active, reveal = false) {
       const nav = document.querySelector('.about-section-nav');
       const buttons = [...nav.querySelectorAll('button[data-about-section]')];
-      const threshold = nav.getBoundingClientRect().bottom + 32;
-      let active = buttons[0];
-      for (const button of buttons) {
-        const section = document.getElementById(button.dataset.aboutSection);
-        if (section && section.getBoundingClientRect().top <= threshold) active = button;
-      }
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) active = buttons[buttons.length - 1];
+      const changed = !active.classList.contains('active');
       buttons.forEach(button => {
         const selected = button === active;
         button.classList.toggle('active', selected);
         if (selected) button.setAttribute('aria-current', 'location');
         else button.removeAttribute('aria-current');
       });
+      if ((changed || reveal) && nav.scrollWidth > nav.clientWidth) {
+        const navRect = nav.getBoundingClientRect();
+        const buttonRect = active.getBoundingClientRect();
+        if (buttonRect.left < navRect.left || buttonRect.right > navRect.right) {
+          nav.scrollTo({ left: nav.scrollLeft + buttonRect.left - navRect.left - (nav.clientWidth - buttonRect.width) / 2, behavior: 'smooth' });
+        }
+      }
+    }
+
+    function updateAboutNavActive(reveal = false) {
+      if (!document.body.classList.contains('about-view') || aboutNavTarget) return;
+      const nav = document.querySelector('.about-section-nav');
+      const buttons = [...nav.querySelectorAll('button[data-about-section]')];
+      const threshold = nav.getBoundingClientRect().bottom + 32;
+      let active = buttons[0];
+      if (window.scrollY > 1) {
+        for (const button of buttons) {
+          const section = document.getElementById(button.dataset.aboutSection);
+          if (section && section.getBoundingClientRect().top <= threshold) active = button;
+        }
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) active = buttons[buttons.length - 1];
+      }
+      setAboutNavActive(active, reveal);
+    }
+
+    function settleAboutNavTarget() {
+      clearAboutNavTarget();
+      updateAboutNavActive();
+    }
+
+    function scheduleAboutNavSettle() {
+      if (aboutNavSettleTimer !== null) clearTimeout(aboutNavSettleTimer);
+      aboutNavSettleTimer = setTimeout(settleAboutNavTarget, 180);
+    }
+
+    function scrollToAboutSection(id) {
+      const section = document.getElementById(id);
+      if (!section) return;
+      const button = [...document.querySelectorAll('.about-section-nav button[data-about-section]')]
+        .find(item => item.dataset.aboutSection === id);
+      if (button) {
+        aboutNavTarget = id;
+        setAboutNavActive(button, true);
+        scheduleAboutNavSettle();
+      }
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     let aboutNavScrollPending = false;
     window.addEventListener('scroll', () => {
-      if (aboutNavScrollPending || !document.body.classList.contains('about-view')) return;
+      if (!document.body.classList.contains('about-view')) return;
+      if (aboutNavTarget) scheduleAboutNavSettle();
+      if (aboutNavScrollPending) return;
       aboutNavScrollPending = true;
       requestAnimationFrame(() => { aboutNavScrollPending = false; updateAboutNavActive(); });
     }, { passive: true });
+    window.addEventListener('scrollend', () => {
+      if (aboutNavTarget && document.body.classList.contains('about-view')) settleAboutNavTarget();
+    });
     document.getElementById('btn-about-calculator').addEventListener('click', () => openAboutPage());
     document.getElementById('btn-about-back').addEventListener('click', () => {
       if (!appState.sharedView && appState.activeTab === 'A' && appState.tabA.mode === 'individual') {
@@ -6744,7 +6798,7 @@
       const sectionButton = event.target.closest('[data-about-section]');
       if (sectionButton) {
         event.preventDefault();
-        document.getElementById(sectionButton.dataset.aboutSection)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        scrollToAboutSection(sectionButton.dataset.aboutSection);
         return;
       }
       const tabButton = event.target.closest('[data-go-tab]');
