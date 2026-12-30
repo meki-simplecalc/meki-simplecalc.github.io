@@ -35,15 +35,13 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
           </svg>
         </div>
-        <div>
-          <div class="brand-title-row">
-            <h1 class="brand-title">메키 간편계산기</h1>
+        <div class="brand-title-row">
+          <h1 class="brand-title">메키 간편계산기</h1>
+          <div class="brand-action-stack">
             <button id="btn-patch-notes" type="button" class="version-badge" title="패치노트 보기" aria-label="버전 v2.0 패치노트 보기">
               v2.0
             </button>
-          </div>
-          <div class="brand-sub-row">
-            <button id="btn-about-calculator" type="button" class="about-calculator-btn">메키 간편계산기란?</button>
+            <button id="btn-about-calculator" type="button" class="about-calculator-btn"><span class="about-label-desktop">간편계산기 안내</span><span class="about-label-mobile">가이드</span></button>
           </div>
         </div>
       </div>
@@ -197,11 +195,12 @@
     <nav class="about-section-nav" aria-label="소개 목차">
       <div class="about-section-nav-inner">
         <button type="button" data-about-section="about-principles">핵심 원칙</button>
-        <button type="button" data-about-section="about-models">근사 계산 모델</button>
+        <button type="button" data-about-section="about-relics">유물</button>
         <button type="button" data-about-section="about-eff"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2L4.5 13.5H11.5L10.5 22L19.5 10.5H12.5L13 2Z" fill="#f59e0b" stroke="#d97706" stroke-width="1.3" stroke-linejoin="round"/></svg></span>효율 계산/비교</button>
         <button type="button" data-about-section="about-swap"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#0ea5e9"/><path d="M7.5 10H16.5L14 7.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 14H7.5L10 16.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>옵션 교체</button>
         <button type="button" data-about-section="about-conv"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M12 6.8V17.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/><path d="M14.7 9.4C14.3 8.6 13.3 8.1 12 8.1C10.5 8.9 9.4 9.4 12 12C13.6 12.4 14.6 12.9 14.6 14C14.6 15.1 13.5 15.9 12 15.9C10.6 15.9 9.6 15.3 9.2 14.4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg></span>옵션 환산</button>
-        <button type="button" data-about-section="about-presets">유물·프리셋</button>
+        <button type="button" data-about-section="about-presets">프리셋</button>
+        <button type="button" data-about-section="about-models">근사 계산 모델</button>
         <button type="button" data-about-section="about-notes">기타</button>
       </div>
     </nav>
@@ -210,53 +209,80 @@
       <section id="about-principles" class="about-section-card">
         <span class="about-core-badge">핵심 원칙</span>
         <h3>⚡️ 입력은 최소한으로, 계산은 빠르게</h3>
-        <p>단순 스탯 효율이나 옵션 교체와 같이, 게임 중 계산기가 필요한 대부분의 상황에서는 몇 가지 현재 스탯만 있어도 충분합니다. 메키 간편계산기는 전체 프리셋을 매번 입력해야 하는 진입장벽을 줄이고 계산에 꼭 필요한 현재 스탯을 자동으로 인식하여 필수 현재 스탯만을 입력받도록 설계됐습니다.</p>
+        <p>게임 중 계산기가 필요한 대부분의 상황에서는 몇 가지 현재 스탯 값만 있어도 충분합니다. <strong class="about-brand-name">메키 간편계산기</strong>는 전체 프리셋의 수십 가지 스탯을 매번 입력해야 하는 진입장벽을 줄이고 계산에 꼭 필요한 현재 스탯만을 입력받도록 설계됐습니다.</p>
+        <figure class="about-figure"><img src="./images/about/01-min-input.png" alt="최대 데미지 효율 계산에 필요한 현재 스탯 입력 예시" loading="lazy"><figcaption>예를 들어, 최대 데미지 +25%의 효율을 계산하려고 하면 현재의 최소 데미지 값과 최대 데미지 값 두 개만을 입력하면 됩니다.</figcaption></figure>
+        <p>이렇게 계산기에서 입력한 스탯은 자동으로 프리셋 스탯으로 저장(해당 브라우저에 로컬 저장되며 데이터가 외부로 전송되지 않습니다)되어 프리셋을 별도로 입력할 필요가 없습니다.</p>
         <h3>✅ 계산 과정 투명 공개</h3>
         <p>모든 계산 결과의 계산과정을 공개하여 누구나 검증할 수 있습니다.</p>
         <h3>⚖️ 편의성과 정확도의 균형</h3>
-        <p>입력 편의성과 정확도의 균형을 위해 일부 스탯에 데이터 기반 근사 모델을 적용했습니다.</p>
+        <p>입력 편의성과 정확도의 균형을 위해 일부 스탯에 데이터 기반 근사 모델을 적용했습니다. (자세한 내용은 <a href="#about-models" data-about-section="about-models">근사 계산 모델</a>을 참고해 주세요.)</p>
       </section>
-      <section id="about-models" class="about-section-card">
-        <h3>근사 계산 모델</h3>
-        <section id="about-skill-level-model" class="about-model-section">
-          <h4>4차/모든 스킬 레벨 근사 계산 (M9)</h4>
-          <h5>근사 방법론 (초안)</h5>
-          <p>Lv.105~135 구간의 여러 프리셋 데이터를 바탕으로 4차 스킬 레벨과 모든 스킬 레벨의 곡선 및 레벨별 시너지를 결합한 M9 근사 모델을 사용합니다.</p>
-          <h5>적용 범위 및 오차 안내 (초안)</h5>
-          <p>Lv.100~140에서 사용할 수 있습니다. Lv.105~135 밖의 구간이나 스킬 레벨이 매우 높아 외삽하는 구간에서는 정확도가 떨어질 수 있습니다.</p>
-          <p>오차 지표(RMSE/MaxAE)는 추후 보강 예정입니다.</p>
-        </section>
-        <section id="about-approx-weights" class="about-model-section">
-          <h4>공격 속도·주스탯 근사 가중치 (×0.8, ×0.975)</h4>
-          <p>공격 속도는 스탯만으로 정확한 효율 계산이 불가능하며, 주스탯 계산에 부스탯이나 스탯 비례 데미지까지 요구하면 입력이 복잡해집니다.</p>
-          <p>mapleidleindex v5.0 계산기를 기준으로 다양한 직업·레벨·스펙의 프리셋 5개 이상과 공속 구간을 비교해 평균 오차를 줄이도록 공격 속도 ×0.8, 주스탯 ×0.975 가중치를 산정했습니다. 극도로 정확한 계산이 필요한 경우 정밀 계산기 이용을 권장합니다.</p>
-        </section>
+      <section id="about-relics" class="about-section-card">
+        <h3>유물</h3>
+        <p><strong class="about-brand-name">메키 간편계산기</strong>는 계산 결과에 직접적인 영향을 끼칠 수 있는 주요 유물 5종(육각 수정 목걸이, 고대의 책, 순환의 고리, 감정의 물병, 헬레나의 오래된 장갑)을 고려한 계산을 지원합니다.</p>
+        <p>스탯 입력과 마찬가지로 최소 입력 원칙에 따라, 모든 유물의 장착 여부와 각성 수치를 입력할 필요가 없으며 계산에 필요한 유물에 대해서만 입력을 요구합니다.</p>
+        <figure class="about-figure"><img src="./images/about/02-relics.png" alt="공격 속도와 크리티컬 확률 계산에 필요한 유물 입력 예시" loading="lazy"><figcaption>예를 들어, 공격 속도와 크리티컬 확률의 효율을 계산하려고 하면 필요한 현재 스탯 입력과 함께 책, 고리, 물병, 장갑의 장착 여부 및 각성 수치를 입력받아서 계산에 정확하게 반영합니다.</figcaption></figure>
+        <p>* 유물 장착에 따른 부가 효과를 계산 시에 고려하는 것이며, 유물 자체의 DPS 효율이나 유물 교체 기능은 직접 지원하지 않습니다.</p>
       </section>
       <section id="about-eff" class="about-section-card">
         <h3><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2L4.5 13.5H11.5L10.5 22L19.5 10.5H12.5L13 2Z" fill="#f59e0b" stroke="#d97706" stroke-width="1.3" stroke-linejoin="round"/></svg></span>효율 계산/비교</h3>
         <p>개별 스탯의 효율을 비교하거나 복수 스탯으로 구성된 옵션들을 합산해 순위를 계산합니다.</p>
+        <h4>(1) 개별 스탯</h4>
+        <p>특정 스탯 하나의 효율을 계산하거나, 여러 스탯들의 효율을 독립적으로 계산하여 비교합니다. 이는 어빌리티 능력, 잠재 능력의 비교 등에 활용될 수 있습니다.</p>
+        <figure class="about-figure"><img src="./images/about/03-eff-ability.png" alt="어빌리티 옵션 효율 비교 예시" loading="lazy"><figcaption>어빌리티 옵션(미스틱 최대 수치 기준)의 효율 비교 예시입니다.</figcaption></figure>
+        <figure class="about-figure"><img src="./images/about/04-eff-potential.png" alt="잠재 옵션 효율 비교 예시" loading="lazy"><figcaption>잠재 옵션(미스틱 기준)의 효율 비교 예시입니다.</figcaption></figure>
+        <h4>(2) 종합 옵션</h4>
+        <p>여러 스탯들이 합산된 종합 옵션 전체의 효율을 계산 또는 비교합니다. 특정 부위의 전체 잠재 옵션, 어빌리티 전체, 특정 장비 옵션 전체의 효율을 계산 또는 비교하는 데에 활용될 수 있습니다.</p>
+        <figure class="about-figure"><img src="./images/about/05-eff-composite.png" alt="어깨 윗잠 전체의 DPS 기여도 계산 예시" loading="lazy"><figcaption>어깨 윗잠 전체의 DPS 기여도 계산 예시이며, 유물 책·고리 장착 상태가 반영되었습니다.</figcaption></figure>
         <button type="button" class="btn" data-go-tab="#eff-stat">이 탭에서 바로 계산하기</button>
       </section>
       <section id="about-swap" class="about-section-card">
         <h3><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#0ea5e9"/><path d="M7.5 10H16.5L14 7.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 14H7.5L10 16.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>옵션 교체</h3>
-        <p>빠질 스탯과 추가될 스탯을 입력해 교체 시 최종 이득·손해를 계산합니다.</p>
+        <p>빠질 스탯과 추가될 스탯을 입력해 교체 시 최종 이득·손해를 계산합니다. 장비, 잠재 능력, 용사의 여정 등의 옵션 교체가 이득인지 손해인지 판단하기 위해 사용할 수 있습니다. ("왼 vs 오 뭐가 좋냐?")</p>
+        <figure class="about-figure"><img src="./images/about/06-swap.png" alt="아랫잠 옵션 교체 비교 예시" loading="lazy"><figcaption>아랫잠 왼vs오 예시입니다.</figcaption></figure>
+        <p>계산 결과 창 우하단의 '교체 후 수치 프리셋에 적용' 버튼을 클릭하면 옵션 교체에 따른 현재 스탯 변동이 프리셋에 바로 반영됩니다.</p>
         <button type="button" class="btn" data-go-tab="#swap">이 탭에서 바로 계산하기</button>
       </section>
       <section id="about-conv" class="about-section-card">
         <h3><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M12 6.8V17.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/><path d="M14.7 9.4C14.3 8.6 13.3 8.1 12 8.1C10.5 8.9 9.4 9.4 12 12C13.6 12.4 14.6 12.9 14.6 14C14.6 15.1 13.5 15.9 12 15.9C10.6 15.9 9.6 15.3 9.2 14.4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg></span>옵션 환산</h3>
         <p>기준 스탯과 동일한 최종 DPS 상승률을 내는 다른 스탯 수치를 역산하거나, 복수 스탯 옵션끼리 배수를 환산합니다.</p>
+        <h4>(1) 개별 스탯</h4>
+        <p>주문의 흔적 작에서 주스탯/공격력/데미지 증폭을 상호 환산하는 등에 활용될 수 있습니다.</p>
+        <figure class="about-figure"><img src="./images/about/07-conv-stat.png" alt="데미지 증폭을 주스탯과 공격력으로 환산한 예시" loading="lazy"><figcaption>데미지 증폭을 깡 주스탯 / 깡 공격력으로 환산한 예시입니다.</figcaption></figure>
+        <h4>(2) 종합 옵션</h4>
+        <p>완성된 주흔작이 15% 주문서의 몇 작 급인지, 또는 큐브 한 부위가 주스탯 몇% 급인지를 계산하는 상황 등에서 활용될 수 있습니다.</p>
+        <figure class="about-figure"><img src="./images/about/08-conv-composite.png" alt="완성된 주흔작을 주문서 작 수로 환산한 예시" loading="lazy"><figcaption>완성된 주흔작이 115레벨 15% 주문서의 몇 작 급인지를 환산한 예시입니다.</figcaption></figure>
         <button type="button" class="btn" data-go-tab="#conv-stat">이 탭에서 바로 계산하기</button>
       </section>
       <section id="about-presets" class="about-section-card">
-        <h3>유물·프리셋</h3>
-        <p>현재 스탯과 유물 설정을 프리셋별로 저장해 탭 간 연동합니다.</p>
+        <h3>프리셋</h3>
+        <p><strong class="about-brand-name">메키 간편계산기</strong>는 현재 스탯과 유물 설정을 프리셋별로 저장해 계산기와 연동합니다.</p>
+        <figure class="about-figure"><img src="./images/about/09-preset-stats.png" alt="프리셋 관리 창의 스탯 설정 예시" loading="lazy"><figcaption>프리셋 관리 창의 예시입니다. 우측 상단 버튼을 통해 이동할 수 있으며, 미리 입력해둘 필요 없이 계산기를 사용하다 보면 저절로 완성됩니다.</figcaption></figure>
+        <p>'기준 단위' 만큼의 변화량이 DPS를 얼마나 변화시키는지를 나타내는 '구간 효율'을 표기하여 각 스탯들의 효율을 가늠할 수 있습니다. 기준 단위 수치는 사용자 선호에 맞는 자유로운 수정이 가능합니다.</p>
+        <figure class="about-figure"><img src="./images/about/10-preset-relics.png" alt="프리셋 관리 창의 유물 설정 예시" loading="lazy"><figcaption>프리셋 관리 창에서 지원하는 5종 유물의 장착 여부 및 각성을 확인·조정할 수 있으며, 계산기 사용 중에 입력하면 자동으로 저장됩니다.</figcaption></figure>
+      </section>
+      <section id="about-models" class="about-section-card">
+        <h3>근사 계산 모델</h3>
+        <section id="about-skill-level-model" class="about-model-section">
+          <h4>4차/모든 스킬 레벨 근사 계산 (M9)</h4>
+          <h5>근사 모델</h5>
+          <p>스킬 레벨의 DPS 효율은 직업·레벨·기본 공격과 스킬 딜 비중·컨텐츠의 종류와 길이 등에 따라 달라지는 스탯으로, 정확한 계산을 위해서는 시뮬레이션을 통한 실측이 요구됩니다. <strong class="about-brand-name">메키 간편계산기</strong>는 최소한의 입력으로 신속·편리한 계산기 사용 경험을 제공하기 위해, ① 캐릭터 레벨, ② 현재 4차 스킬 레벨, ③ 현재 모든 스킬 레벨 3개 입력만으로 4차 스킬 레벨과 모든 스킬 레벨 스탯의 DPS 효율 근사 계산을 제공합니다. Lv.105~135 구간의 여러 프리셋 데이터를 바탕으로 4차 스킬 레벨과 모든 스킬 레벨의 곡선 및 스킬 레벨별 시너지를 결합한 M9 근사 모델을 활용하며, 이 모델은 <a href="https://mapleidleindex.com/calcv5/" target="_blank" rel="noopener noreferrer">mapleidleindex v5.0 계산기</a>에서 다양한 직업·레벨·스탯의 프리셋별로 여러 스킬 레벨 구간을 측정한 데이터로 학습되었습니다.</p>
+          <h5>적용 범위 및 오차 안내</h5>
+          <p>Lv.100~140에서 사용할 수 있습니다. Lv.105~135 밖의 구간이나 스킬 레벨이 매우 높아 외삽하는 구간에서는 정확도가 떨어질 수 있으며, 직업 차이로 인해 어느 정도의 오차는 필연적입니다. 15개 프리셋 실측 기반 교차검증 결과, 스킬 레벨 +10 변화당 평균 오차(MAE)가 <strong>4차 스킬 레벨 ±0.29%p · 모든 스킬 레벨 ±0.52%p</strong> 수준으로 간편 계산 취지에 충분한 정확도를 보입니다. 더욱 정확한 계산을 위해서는 <a href="https://mapleidleindex.com/calcv5/" target="_blank" rel="noopener noreferrer">mapleidleindex v5.0 계산기</a> 등의 정밀 계산기 이용을 권장드립니다.</p>
+        </section>
+        <section id="about-approx-weights" class="about-model-section">
+          <h4>공격 속도·주스탯 근사 가중치 (×0.8, ×0.975)</h4>
+          <p>공격 속도 역시 시뮬레이션 없이 스탯만으로 정확한 효율 계산이 불가능하며, 현재 최소 입력 원칙에 따라 부스탯 등을 입력받지 않고 주스탯 +/% 효율을 계산하기 위해서는 일정 오차가 필연적입니다.</p>
+          <p><a href="https://mapleidleindex.com/calcv5/" target="_blank" rel="noopener noreferrer">mapleidleindex v5.0 계산기</a>를 기준으로 다양한 직업·레벨·스펙의 프리셋별로 여러 공속 구간을 비교해 평균 오차가 현저하게 줄어드는 공격 속도 ×0.8, 주스탯 ×0.975 가중치를 산출 및 적용했습니다.</p>
+          <p>더욱 정확한 계산을 위해서는 <a href="https://mapleidleindex.com/calcv5/" target="_blank" rel="noopener noreferrer">mapleidleindex v5.0 계산기</a> 등의 정밀 계산기 이용을 권장드립니다.</p>
+        </section>
       </section>
       <section id="about-notes" class="about-section-card">
         <h3>🚫 계산 미지원 스탯 (목적상 제외)</h3>
-        <ul><li>4차·모든 스킬 레벨 외 개별 스킬 레벨</li><li>스킬 쿨타임 감소</li><li>버프 지속시간</li><li>동료 소환 지속시간</li></ul>
-        <p>위 미지원 스탯들에 대해서는 다른 정밀 계산기 이용을 추천합니다.</p>
+        <ul><li>스킬 쿨타임 감소</li><li>버프 지속시간</li><li>동료 소환 지속시간</li><li>기본 공격 대상 수</li><li>1차/2차/3차 스킬 레벨</li></ul>
+        <p>위 미지원 스탯들은 <strong class="about-brand-name">메키 간편계산기</strong>에서 지원하지 않습니다.</p>
         <h3>🤍 비영리 운영</h3>
-        <p>광고 및 후원 기능은 없으며, 향후에도 도입할 예정이 없습니다.</p>
+        <p>광고 및 후원 기능은 없으며 추후에도 도입되지 않습니다.</p>
       </section>
     </div>
   </section>

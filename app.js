@@ -31,6 +31,7 @@
     const STORAGE_KEY_BANNER = 'maple_raise_dps_banner_collapsed_v1';
     const STORAGE_KEY_INTERVAL_DELTAS = 'maple_raise_dps_interval_deltas_v1';
     const CURRENT_STAT_KEYS = Object.keys(CURRENT_FIELD_META);
+    const RELIC_CODEC_ORDER = ['helenaGloves', 'ancientBook', 'bottleOfEmotion', 'ringOfCycle', 'hexNecklace'];
     const LEGACY_CURRENT_STAT_COUNT = CURRENT_STAT_KEYS.indexOf('skill4thLevel');
 
     const PRESET_NAME_OPTIONS = [
@@ -321,8 +322,8 @@
         String(state.basicRatio ?? '50'),
         state.ratioIsUnknown ? 1 : 0,
         state.critRateUnder100 ? 1 : 0,
-        RELICS.map(relic => {
-          const value = state.relics[relic.id] || { equipped: false, star: 0 };
+        RELIC_CODEC_ORDER.map(id => {
+          const value = state.relics[id] || { equipped: false, star: 0 };
           return [value.equipped ? 1 : 0, value.star];
         }),
       ];
@@ -337,7 +338,7 @@
       if (!Array.isArray(payload) || (payload.length !== 7 && payload.length !== 8) || payload[0] !== 1 ||
           typeof payload[1] !== 'string' || !Array.isArray(payload[2]) ||
           payload[2].length < LEGACY_CURRENT_STAT_COUNT || payload[2].length > CURRENT_STAT_KEYS.length || !Array.isArray(payload[6]) ||
-          payload[6].length !== RELICS.length || (payload[4] !== 0 && payload[4] !== 1) ||
+          payload[6].length !== RELIC_CODEC_ORDER.length || (payload[4] !== 0 && payload[4] !== 1) ||
           (payload[5] !== 0 && payload[5] !== 1)) {
         throw new Error('지원하지 않는 프리셋 코드입니다.');
       }
@@ -354,7 +355,8 @@
         stats[key] = value;
       });
       const relics = getDefaultRelicsState();
-      RELICS.forEach((relic, index) => {
+      RELIC_CODEC_ORDER.forEach((id, index) => {
+        const relic = RELIC_MAP[id];
         const entry = payload[6][index];
         if (!Array.isArray(entry) || (entry[0] !== 0 && entry[0] !== 1) || !Number.isFinite(Number(entry[1]))) {
           throw new Error('프리셋 코드의 유물 정보가 올바르지 않습니다.');
@@ -415,7 +417,7 @@
       );
       payload.l = relevantIds.map(id => {
         const relic = appState.current.relics[id] || { equipped: false, star: 0 };
-        return [RELICS.findIndex(item => item.id === id), relic.equipped ? 1 : 0, relic.star];
+        return [RELIC_CODEC_ORDER.indexOf(id), relic.equipped ? 1 : 0, relic.star];
       });
       return payload;
     }
@@ -493,13 +495,13 @@
         stats[key] = value;
       }
       const relics = getDefaultRelicsState();
-      if (!Array.isArray(payload.l) || payload.l.length > RELICS.length) throw new Error('유물 정보가 올바르지 않습니다.');
+      if (!Array.isArray(payload.l) || payload.l.length > RELIC_CODEC_ORDER.length) throw new Error('유물 정보가 올바르지 않습니다.');
       for (const entry of payload.l) {
-        if (!Array.isArray(entry) || !Number.isInteger(entry[0]) || !RELICS[entry[0]] ||
+        if (!Array.isArray(entry) || !Number.isInteger(entry[0]) || !RELIC_CODEC_ORDER[entry[0]] ||
             (entry[1] !== 0 && entry[1] !== 1) || !Number.isFinite(Number(entry[2]))) {
           throw new Error('유물 정보가 올바르지 않습니다.');
         }
-        const relic = RELICS[entry[0]];
+        const relic = RELIC_MAP[RELIC_CODEC_ORDER[entry[0]]];
         relics[relic.id] = {
           equipped: entry[1] === 1,
           star: Math.min(relic.maxStar, Math.max(0, Math.round(Number(entry[2])))),
@@ -878,7 +880,7 @@
       if (!hasNeck && otherIds.length > 0) {
         return `<${tag} class="result-relic-row">${otherIds.map(renderMiniRelicIconHTML).join('')}<span>효과 포함</span></${tag}>`;
       }
-      return `<${tag} class="result-relic-row">${otherIds.map(renderMiniRelicIconHTML).join('')}${renderMiniRelicIconHTML('hexNecklace')}<span>0~3 스택 · 효과 포함</span></${tag}>`;
+      return `<${tag} class="result-relic-row">${renderMiniRelicIconHTML('hexNecklace')}${otherIds.map(renderMiniRelicIconHTML).join('')}<span>0~3 스택 · 효과 포함</span></${tag}>`;
     }
 
     function getEquippedRelicsList() {
@@ -1920,7 +1922,7 @@
             />
             <button type="button" class="btn btn-sm" data-preset-code-import ${appState.sharedView ? 'disabled' : ''}>불러오기</button>
           </div>
-          ${presetCodeStatus ? `<div class="preset-management-status ${presetCodeStatusError ? 'error' : ''}" role="status">${escapeHTML(presetCodeStatus)}</div>` : ''}
+          ${presetCodeStatus ? `<div class="preset-management-status ${presetCodeStatusError ? 'error' : presetCodeStatus === '현재 선택한 프리셋 코드를 복사했습니다.' ? 'success' : ''}" role="status">${presetCodeStatus === '현재 선택한 프리셋 코드를 복사했습니다.' ? '<span aria-hidden="true">✓</span> ' : ''}${escapeHTML(presetCodeStatus)}</div>` : ''}
         `;
         return;
       }
@@ -3796,7 +3798,7 @@
       if (!hasNeck && otherIds.length > 0) {
         return { icons: otherIds, text: '효과 포함' };
       }
-      return { icons: [...otherIds, 'hexNecklace'], text: '0~3 스택 · 효과 포함' };
+      return { icons: ['hexNecklace', ...otherIds], text: '0~3 스택 · 효과 포함' };
     }
 
     /**
@@ -6340,6 +6342,7 @@
     document.getElementById('about-page-view').addEventListener('click', event => {
       const sectionButton = event.target.closest('[data-about-section]');
       if (sectionButton) {
+        event.preventDefault();
         document.getElementById(sectionButton.dataset.aboutSection)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
