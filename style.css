@@ -3945,6 +3945,25 @@
     }
 
     @media (min-width: 640px) {
+      .preset-stats-table th:nth-child(2),
+      .preset-stats-table td:nth-child(2),
+      .preset-stats-table th:nth-child(3),
+      .preset-stats-table td:nth-child(3) {
+        text-align: center;
+      }
+
+      .preset-current-stat-wrap,
+      .preset-interval-input-wrap {
+        justify-content: center;
+      }
+
+      .preset-current-stat-wrap > span,
+      .preset-interval-input-wrap > span {
+        flex: 0 0 12px;
+        margin-right: -16px;
+        text-align: left;
+      }
+
       .preset-interval-input {
         width: 76px;
         max-width: 80px;
