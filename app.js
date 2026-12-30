@@ -30,6 +30,7 @@
     const STORAGE_KEY_THEME = 'maple_raise_dps_theme_v1';
     const STORAGE_KEY_BANNER = 'maple_raise_dps_banner_collapsed_v1';
     const STORAGE_KEY_INTERVAL_DELTAS = 'maple_raise_dps_interval_deltas_v1';
+    const STORAGE_KEY_STEP1 = 'maple_raise_dps_step1_v1';
     const CURRENT_STAT_KEYS = Object.keys(CURRENT_FIELD_META);
     const RELIC_CODEC_ORDER = ['helenaGloves', 'ancientBook', 'bottleOfEmotion', 'ringOfCycle', 'hexNecklace'];
     const LEGACY_CURRENT_STAT_COUNT = CURRENT_STAT_KEYS.indexOf('skill4thLevel');
@@ -159,11 +160,14 @@
 
     let intervalDeltas = loadIntervalDeltas();
     let intervalDeltaInputs = Object.fromEntries(STATS.map(stat => [stat.id, String(intervalDeltas[stat.id])]));
+    let presetIntervalSort = 'default';
     let presetCodeInputText = '';
     let presetCodeStatus = '';
     let presetCodeStatusError = false;
     let presetCodeStatusTimer = null;
     let sharedViewSnapshot = null;
+    let presetManagementReturnFocus = null;
+    let presetManagementRenaming = false;
     let activeExampleGuideTab = 'A';
     let pendingModeSliderTransition = null;
 
@@ -260,6 +264,59 @@
       current: initialPresetBundle.presets.find(p => p.id === initialPresetBundle.activePresetId).data,
     };
 
+    function loadStep1State() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_STEP1));
+        if (!saved || typeof saved !== 'object') return;
+        const restoreRows = (rows, fallback, allowEmpty = false) => {
+          if (!Array.isArray(rows) || (!allowEmpty && !rows.length)) return fallback;
+          return rows.map(row => {
+            const statId = row && typeof row.statId === 'string' && Object.hasOwn(STAT_MAP, row.statId) ? row.statId : '';
+            const value = typeof row?.value === 'string' ? row.value : '';
+            return createRow(statId, STAT_MAP[statId]?.isFlat ? formatCommaInput(value) : sanitizeDecimalInput(value));
+          });
+        };
+        if (saved.tabA && typeof saved.tabA === 'object') {
+          const tab = saved.tabA;
+          appState.tabA.mode = tab.mode === 'composite' ? 'composite' : 'individual';
+          appState.tabA.sortMode = tab.sortMode === 'normal' ? 'normal' : 'boss';
+          appState.tabA.rows = restoreRows(tab.rows, appState.tabA.rows);
+          if (Array.isArray(tab.options) && tab.options.length) {
+            appState.tabA.options = tab.options.map((option, index) => ({
+              uid: `opt_${optionIdSeq++}`,
+              name: typeof option?.name === 'string' ? option.name.slice(0, 18) : getCompositeOptionDefaultName(index),
+              rows: restoreRows(option?.rows, [createRow('', '')], true),
+            }));
+          }
+        }
+        if (saved.tabC && typeof saved.tabC === 'object') {
+          appState.tabC.removed = restoreRows(saved.tabC.removed, appState.tabC.removed, true);
+          appState.tabC.added = restoreRows(saved.tabC.added, appState.tabC.added, true);
+        }
+        if (saved.tabD && typeof saved.tabD === 'object') {
+          appState.tabD.mode = saved.tabD.mode === 'composite' ? 'composite' : 'individual';
+          for (const key of ['baseRows', 'targetRows', 'compositeLeft', 'compositeRight']) {
+            appState.tabD[key] = restoreRows(saved.tabD[key], appState.tabD[key], key !== 'baseRows');
+          }
+        }
+        if (['A', 'C', 'D'].includes(saved.activeTab)) appState.activeTab = saved.activeTab;
+      } catch (error) {}
+    }
+
+    function saveStep1State() {
+      if (appState.sharedView || location.hash.startsWith('#s=')) return;
+      try {
+        localStorage.setItem(STORAGE_KEY_STEP1, JSON.stringify({
+          activeTab: appState.activeTab,
+          tabA: appState.tabA,
+          tabC: appState.tabC,
+          tabD: appState.tabD,
+        }));
+      } catch (error) {}
+    }
+
+    loadStep1State();
+
     function getActivePreset() {
       return appState.presets.find(p => p.id === appState.activePresetId) || appState.presets[0];
     }
@@ -274,6 +331,15 @@
       } catch (e) {
         // localStorage 사용 불가 환경 무시
       }
+    }
+
+    function renameActivePreset(value) {
+      const name = String(value || '').trim();
+      if (!name || appState.sharedView) return false;
+      getActivePreset().name = name;
+      saveCurrentState();
+      renderPresetBar();
+      return true;
     }
 
     let presetToastTimer = null;
@@ -1342,6 +1408,7 @@
     }
 
     function renderStep1() {
+      saveStep1State();
       const titleEl = document.getElementById('step1-title');
       const subEl = document.getElementById('step1-subtitle');
       const container = document.getElementById('step1-container');
@@ -1744,15 +1811,15 @@
     }
 
     function calculateIntervalEfficiency(statId) {
-      const delta = intervalDeltas[statId];
-      if (!Number.isFinite(delta) || delta <= 0) return { text: '—', relics: [], isNecklaceRange: false };
+      const delta = parseNum(intervalDeltaInputs[statId]);
+      if (!Number.isFinite(delta) || delta <= 0) return { text: '—', value: null, relics: [], isNecklaceRange: false };
       const pair = evalScenarioPair(
         [],
         [{ statId, value: String(delta) }],
         getEffectiveCurrentState()
       );
       if (pair.r0.status !== 'ok' || pair.r3.status !== 'ok') {
-        return { text: '—', relics: [], isNecklaceRange: false };
+        return { text: '—', value: null, relics: [], isNecklaceRange: false };
       }
       const applicable = new Set(pair.appliedRelics || []);
       const relevantByStat = {
@@ -1769,6 +1836,7 @@
         text: isNecklaceRange
           ? formatPercentRange(pair.r0.ratePct, pair.r3.ratePct)
           : formatPercent(pair.r0.ratePct),
+        value: isNecklaceRange ? (pair.r0.ratePct + pair.r3.ratePct) / 2 : pair.r0.ratePct,
         relics,
         isNecklaceRange,
       };
@@ -1792,6 +1860,80 @@
       });
     }
 
+    function updatePresetIntervalOrdering() {
+      const body = presetManagementContent.querySelector('.preset-stats-table tbody');
+      if (!body) return;
+      const rows = [...body.querySelectorAll('tr[data-interval-row]')].map(row => ({
+        row,
+        index: Number(row.dataset.intervalOrder),
+        value: calculateIntervalEfficiency(row.dataset.intervalRow).value,
+      }));
+      const sorted = rows.filter(item => Number.isFinite(item.value)).sort((left, right) => {
+        const difference = right.value - left.value;
+        return Math.abs(difference) < 1e-12 ? left.index - right.index : difference;
+      });
+      const ranks = new Map();
+      if (presetIntervalSort === 'efficiency' && sorted.length >= 4) {
+        for (let index = 0; index < sorted.length;) {
+          let end = index + 1;
+          while (end < sorted.length && Math.abs(sorted[index].value - sorted[end].value) < 1e-12) end++;
+          const rank = index + 1;
+          if (rank <= 3) {
+            for (let current = index; current < end; current++) ranks.set(sorted[current].row, { rank, tied: end - index > 1 });
+          }
+          index = end;
+        }
+      }
+      for (const item of rows) {
+        const medal = item.row.querySelector('.preset-interval-medal');
+        const rank = ranks.get(item.row);
+        if (rank) {
+          const label = `${rank.tied ? '공동 ' : ''}${rank.rank}위`;
+          medal.textContent = ['🥇', '🥈', '🥉'][rank.rank - 1];
+          medal.setAttribute('aria-label', label);
+          medal.title = label;
+          medal.hidden = false;
+        } else {
+          medal.hidden = true;
+          medal.textContent = '';
+          medal.removeAttribute('aria-label');
+          medal.removeAttribute('title');
+        }
+      }
+      const ordered = presetIntervalSort === 'efficiency'
+        ? [...sorted, ...rows.filter(item => !Number.isFinite(item.value)).sort((left, right) => left.index - right.index)]
+        : rows.sort((left, right) => left.index - right.index);
+      const active = document.activeElement;
+      const selection = active instanceof HTMLInputElement && active.selectionStart !== null
+        ? [active.selectionStart, active.selectionEnd, active.selectionDirection] : null;
+      const scrollTop = presetManagementContent.scrollTop;
+      const fixedRow = body.querySelector('tr:not([data-interval-row])');
+      let next = fixedRow;
+      for (let index = ordered.length - 1; index >= 0; index--) {
+        const row = ordered[index].row;
+        if (row.nextElementSibling !== next) body.insertBefore(row, next);
+        next = row;
+      }
+      if (active && active.isConnected && document.activeElement !== active) {
+        active.focus({ preventScroll: true });
+        if (selection) active.setSelectionRange(...selection);
+      }
+      presetManagementContent.scrollTop = scrollTop;
+      presetManagementContent.querySelectorAll('[data-interval-sort]').forEach(button => {
+        const selected = button.dataset.intervalSort === presetIntervalSort;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      presetManagementContent.querySelectorAll('[data-interval-sort-toggle]').forEach(button => {
+        const selected = presetIntervalSort === 'efficiency';
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+        button.querySelector('.preset-sort-arrow').textContent = selected ? '↓' : '⇅';
+      });
+      const header = presetManagementContent.querySelector('th[data-interval-sort-header]');
+      if (header) header.setAttribute('aria-sort', presetIntervalSort === 'efficiency' ? 'descending' : 'none');
+    }
+
     function renderPresetManagementSelector() {
       const container = document.getElementById('preset-management-preset-selector');
       if (!container) return;
@@ -1812,10 +1954,18 @@
             </select>
           </label>
           <div class="preset-management-selector-actions">
+            <button type="button" class="btn btn-sm" data-management-preset-rename ${appState.sharedView ? 'disabled' : ''}>이름 수정</button>
             <button type="button" class="btn btn-sm" data-management-preset-add ${canAdd ? '' : 'disabled'}>+ 추가</button>
             <button type="button" class="btn btn-sm btn-danger-outline" data-management-preset-delete ${canDelete ? '' : 'disabled'}>삭제</button>
           </div>
         </div>
+        ${presetManagementRenaming && !appState.sharedView ? `
+          <div class="preset-management-rename-row">
+            <input id="management-preset-name" class="hc-input" type="text" maxlength="20" aria-label="프리셋 이름" value="${escapeHTML(getActivePreset().name)}">
+            <button type="button" class="btn btn-sm" data-management-preset-name-save>적용</button>
+            <button type="button" class="btn btn-sm" data-management-preset-name-cancel>취소</button>
+          </div>
+        ` : ''}
         <span class="preset-management-preset-hint">${appState.sharedView
           ? '공유된 계산 보기에서는 프리셋을 변경할 수 없습니다.'
           : '선택한 프리셋이 메인 화면의 활성 프리셋으로도 적용됩니다.'}</span>
@@ -1932,15 +2082,20 @@
         <p class="preset-management-note">현재 스탯을 직접 수정할 수 있습니다. 변경 사항은 선택한 프리셋에 즉시 저장되며 구간 효율도 바로 갱신됩니다.</p>
         <div class="preset-management-actions">
         <button type="button" class="btn btn-sm" data-reset-intervals ${appState.sharedView ? 'disabled' : ''}>기준 단위 기본값 초기화</button>
+        <div class="preset-interval-sort" role="group" aria-label="구간 효율 정렬">
+          <button type="button" data-interval-sort="default" aria-pressed="true">기본순</button>
+          <button type="button" data-interval-sort="efficiency" aria-pressed="false">효율순</button>
+        </div>
         </div>
       <div id="preset-interval-status" class="preset-management-status ${intervalStorageError ? 'error' : 'hidden'}" role="status">${escapeHTML(intervalStorageError)}</div>
+        <div class="preset-mobile-sort-header"><button type="button" class="preset-sort-header" data-interval-sort-toggle aria-pressed="false">구간 효율 (DPS +%) <span class="preset-sort-arrow" aria-hidden="true">⇅</span></button></div>
         <div class="preset-stats-table-wrap scroll-bounce-area">
           <table class="preset-stats-table">
             <thead>
-              <tr><th>스탯명</th><th>현재 값</th><th>기준 단위</th><th>구간 효율 (DPS +%)</th></tr>
+              <tr><th>스탯명</th><th>현재 값</th><th>기준 단위</th><th data-interval-sort-header aria-sort="none"><button type="button" class="preset-sort-header" data-interval-sort-toggle aria-pressed="false">구간 효율 (DPS +%) <span class="preset-sort-arrow" aria-hidden="true">⇅</span></button></th></tr>
             </thead>
             <tbody>
-              ${STATS.filter(stat => !stat.baseStat).map(stat => {
+              ${STATS.filter(stat => !stat.baseStat).map((stat, index) => {
                 const rawValue = appState.current.stats[stat.id];
                 const meta = CURRENT_FIELD_META[stat.id];
                 const intervalResult = calculateIntervalEfficiency(stat.id);
@@ -1962,7 +2117,7 @@
                       ${meta.unit ? `<span>${meta.unit}</span>` : ''}
                     </div>`;
                 return `
-                  <tr>
+                  <tr data-interval-row="${stat.id}" data-interval-order="${index}">
                     <td class="preset-stat-name-cell">
                       <div class="preset-stat-name-content"><div class="preset-interval-stat-name">${escapeHTML(stat.name)}</div>${relicNote}</div>
                     </td>
@@ -1979,7 +2134,7 @@
                     </td>
                     <td class="preset-interval-result tabular-nums">
                       <span class="preset-mobile-cell-label">구간 효율 (DPS +%)</span>
-                      <span class="preset-interval-result-value" data-interval-result="${stat.id}">${intervalResult.text}</span>
+                      <span class="preset-interval-result-line"><span class="preset-interval-medal" role="img" hidden></span><span class="preset-interval-result-value" data-interval-result="${stat.id}">${intervalResult.text}</span></span>
                     </td>
                   </tr>
                 `;
@@ -2042,6 +2197,7 @@
           </label>
         </div>
       `;
+      updatePresetIntervalOrdering();
     }
 
     function bindPresetManagementScrollAreas() {
@@ -2067,6 +2223,10 @@
     function openPresetManagementModal(section = 'stats') {
       const modal = document.getElementById('preset-management-modal');
       if (!modal) return;
+      if (!modal.classList.contains('open')) {
+        presetManagementReturnFocus = document.activeElement;
+        presetIntervalSort = 'default';
+      }
       appState.presetManagementSection = ['stats', 'relics', 'code'].includes(section) ? section : 'stats';
       renderPresetManagementContent();
       resetPresetManagementScrollPosition();
@@ -2074,13 +2234,23 @@
       document.body.classList.add('preset-management-open');
       bindPresetManagementScrollAreas();
       updateFloatingResultChip();
+      getPresetManagementFocusableElements()[0]?.focus();
+    }
+
+    function getPresetManagementFocusableElements() {
+      return [...document.querySelectorAll('#preset-management-modal button:not([disabled]), #preset-management-modal input:not([disabled]), #preset-management-modal select:not([disabled]), #preset-management-modal textarea:not([disabled]), #preset-management-modal a[href], #preset-management-modal [tabindex]:not([tabindex="-1"])')]
+        .filter(element => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden');
     }
 
     function closePresetManagementModal() {
       const modal = document.getElementById('preset-management-modal');
+      const wasOpen = modal && modal.classList.contains('open');
       if (modal) modal.classList.remove('open');
       document.body.classList.remove('preset-management-open');
       updateFloatingResultChip();
+      if (wasOpen && presetManagementReturnFocus?.isConnected) presetManagementReturnFocus.focus();
+      if (wasOpen) presetManagementReturnFocus = null;
+      if (wasOpen) presetManagementRenaming = false;
     }
 
     function saveIntervalDeltaValues() {
@@ -4904,6 +5074,7 @@
         const option = appState.tabA.options.find(item => item.uid === optionNameInput.dataset.optionName);
         if (option) {
           option.name = optionNameInput.value.trim() || getCompositeOptionDefaultName(appState.tabA.options.indexOf(option));
+          saveStep1State();
           renderStep3();
         }
         return;
@@ -4919,6 +5090,7 @@
         : sanitizeDecimalInput(inp.value);
       if (inp.value !== formatted) inp.value = formatted;
       row.value = formatted;
+      saveStep1State();
       renderStep3();
     });
 
@@ -4960,13 +5132,41 @@
     presetManagementModal.addEventListener('click', async e => {
       if (e.target === presetManagementModal) closePresetManagementModal();
       const tab = e.target.closest('[data-management-section]');
+      if (e.target.closest('[data-management-preset-rename]') && !appState.sharedView) {
+        presetManagementRenaming = true;
+        renderPresetManagementSelector();
+        const input = document.getElementById('management-preset-name');
+        input.focus();
+        input.select();
+        return;
+      }
+      if (e.target.closest('[data-management-preset-name-cancel]')) {
+        presetManagementRenaming = false;
+        renderPresetManagementSelector();
+        presetManagementModal.querySelector('[data-management-preset-rename]')?.focus();
+        return;
+      }
+      if (e.target.closest('[data-management-preset-name-save]')) {
+        const input = document.getElementById('management-preset-name');
+        if (!renameActivePreset(input?.value)) {
+          input?.setAttribute('aria-invalid', 'true');
+          input?.focus();
+          return;
+        }
+        presetManagementRenaming = false;
+        renderPresetManagementSelector();
+        presetManagementModal.querySelector('[data-management-preset-rename]')?.focus();
+        return;
+      }
       if (e.target.closest('[data-management-preset-add]')) {
+        presetManagementRenaming = false;
         document.getElementById('btn-preset-add')?.click();
         renderPresetManagementContent();
         bindPresetManagementScrollAreas();
         return;
       }
       if (e.target.closest('[data-management-preset-delete]')) {
+        presetManagementRenaming = false;
         document.getElementById('btn-preset-delete')?.click();
         renderPresetManagementContent();
         bindPresetManagementScrollAreas();
@@ -5017,13 +5217,17 @@
         requestAnimationFrame(resetPresetManagementScrollPosition);
         return;
       }
+      const sortButton = e.target.closest('[data-interval-sort], [data-interval-sort-toggle]');
+      if (sortButton) {
+        presetIntervalSort = sortButton.hasAttribute('data-interval-sort-toggle')
+          ? (presetIntervalSort === 'default' ? 'efficiency' : 'default')
+          : sortButton.dataset.intervalSort;
+        updatePresetIntervalOrdering();
+        return;
+      }
       if (e.target.closest('[data-reset-intervals]')) {
         if (appState.sharedView) return;
-        intervalDeltas = { ...DEFAULT_INTERVAL_DELTAS };
-        intervalDeltaInputs = Object.fromEntries(STATS.map(stat => [stat.id, String(intervalDeltas[stat.id])]));
-        saveIntervalDeltaValues();
-        renderPresetManagementContent();
-        bindPresetManagementScrollAreas();
+        openResetModal('intervals');
         return;
       }
       if (e.target.closest('[data-preset-code-copy]')) {
@@ -5145,7 +5349,7 @@
               status.classList.add('error');
             }
           }
-        } else if (output) output.textContent = '—';
+        } else if (output) updatePresetIntervalResults();
         return;
       }
       if (e.target.id === 'preset-code-input') {
@@ -5178,7 +5382,21 @@
         return;
       }
     });
+    let presetIntervalOrderFrame = null;
+    function schedulePresetIntervalOrdering() {
+      if (presetIntervalOrderFrame !== null) cancelAnimationFrame(presetIntervalOrderFrame);
+      presetIntervalOrderFrame = requestAnimationFrame(() => {
+        presetIntervalOrderFrame = null;
+        if (presetManagementModal.classList.contains('open')) updatePresetIntervalOrdering();
+      });
+    }
+
+    presetManagementModal.addEventListener('focusout', e => {
+      if (e.target.closest('[data-management-current-stat], [data-interval-stat]')) schedulePresetIntervalOrdering();
+    });
+
     presetManagementModal.addEventListener('change', e => {
+      if (e.target.closest('[data-management-current-stat], [data-interval-stat]')) schedulePresetIntervalOrdering();
       const ratioInput = e.target.closest('#management-basic-ratio, #management-skill-ratio');
       if (ratioInput) {
         restoreInvalidDamageRatio(ratioInput, ratioInput.id === 'management-basic-ratio' ? 'basic' : 'skill');
@@ -5186,6 +5404,7 @@
       }
       const presetSelect = e.target.closest('#preset-management-preset');
       if (presetSelect && !appState.sharedView) {
+        presetManagementRenaming = false;
         const selectedPreset = appState.presets.find(preset => preset.id === presetSelect.value);
         if (selectedPreset && selectedPreset.id !== appState.activePresetId) {
           appState.activePresetId = selectedPreset.id;
@@ -5363,12 +5582,9 @@
         const inp = document.getElementById('input-preset-name');
         const nextName = inp ? inp.value.trim() : '';
         if (nextName) {
-          const activePreset = getActivePreset();
-          activePreset.name = nextName;
           appState.presetPanelMode = null;
           appState.presetNameAccordionOpen = false;
-          saveCurrentState();
-          renderPresetBar();
+          renameActivePreset(nextName);
           showPresetToast(`프리셋 이름을 [${nextName}](으)로 변경했습니다.`);
         }
         return;
@@ -5564,6 +5780,7 @@
       const sortBtn = e.target.closest('[data-sort-mode]');
       if (sortBtn) {
         appState.tabA.sortMode = sortBtn.dataset.sortMode;
+        saveStep1State();
         renderStep3();
         return;
       }
@@ -5615,11 +5832,16 @@
     const resetModal = document.getElementById('reset-modal');
     const modalTitleEl = document.getElementById('modal-title');
     const modalDescEl = document.getElementById('modal-desc');
+    let intervalResetReturnFocus = null;
 
     function openResetModal(mode) {
       appState.pendingResetMode = mode;
       const activePreset = getActivePreset();
-      if (mode === 'all') {
+      if (mode === 'intervals') {
+        intervalResetReturnFocus = document.activeElement;
+        modalTitleEl.textContent = '기준 단위 초기화';
+        modalDescEl.textContent = '모든 스탯의 기준 단위를 기본값으로 되돌릴까요?';
+      } else if (mode === 'all') {
         modalTitleEl.textContent = '전체 초기화';
         modalDescEl.textContent = '모든 탭(효율 계산/비교 · 옵션 교체 · 옵션 환산)의 계산 대상 입력값과 저장된 전체 프리셋(스탯·유물)을 전부 초기화할까요?';
       } else {
@@ -5628,11 +5850,15 @@
       }
       resetModal.classList.add('open');
       updateFloatingResultChip();
+      if (mode === 'intervals') document.getElementById('btn-modal-cancel').focus();
     }
 
     function closeResetModal() {
+      const restoreFocus = resetModal.classList.contains('open') && appState.pendingResetMode === 'intervals';
       resetModal.classList.remove('open');
       updateFloatingResultChip();
+      if (restoreFocus && intervalResetReturnFocus?.isConnected) intervalResetReturnFocus.focus();
+      if (restoreFocus) intervalResetReturnFocus = null;
     }
 
     document.getElementById('btn-step2-reset').addEventListener('click', () => {
@@ -5645,6 +5871,24 @@
     });
 
     document.getElementById('btn-modal-confirm').addEventListener('click', () => {
+      if (appState.pendingResetMode === 'intervals') {
+        intervalDeltas = { ...DEFAULT_INTERVAL_DELTAS };
+        intervalDeltaInputs = Object.fromEntries(STATS.map(stat => [stat.id, String(intervalDeltas[stat.id])]));
+        const saved = saveIntervalDeltaValues();
+        presetManagementContent.querySelectorAll('[data-interval-stat]').forEach(input => {
+          input.value = intervalDeltaInputs[input.dataset.intervalStat];
+        });
+        const status = document.getElementById('preset-interval-status');
+        if (status) {
+          status.textContent = saved ? '' : intervalStorageError;
+          status.classList.toggle('hidden', saved);
+          status.classList.toggle('error', !saved);
+        }
+        updatePresetIntervalResults();
+        updatePresetIntervalOrdering();
+        closeResetModal();
+        return;
+      }
       if (appState.pendingResetMode === 'all') {
         resetTabInputs('A');
         resetTabInputs('B');
@@ -5774,6 +6018,36 @@
       if (e.target === patchNotesModal) closePatchNotesModal();
     });
     document.addEventListener('keydown', e => {
+      if (resetModal.classList.contains('open') && appState.pendingResetMode === 'intervals') {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeResetModal();
+        } else if (e.key === 'Tab') {
+          const cancel = document.getElementById('btn-modal-cancel');
+          const confirm = document.getElementById('btn-modal-confirm');
+          if (!resetModal.contains(document.activeElement) || (e.shiftKey && document.activeElement === cancel) || (!e.shiftKey && document.activeElement === confirm)) {
+            e.preventDefault();
+            (e.shiftKey ? confirm : cancel).focus();
+          }
+        }
+        return;
+      }
+      if (presetManagementRenaming && presetManagementModal.classList.contains('open') &&
+          (e.key === 'Escape' || (e.key === 'Enter' && e.target.id === 'management-preset-name'))) {
+        e.preventDefault();
+        e.stopPropagation();
+        presetManagementModal.querySelector(e.key === 'Enter' ? '[data-management-preset-name-save]' : '[data-management-preset-name-cancel]')?.click();
+        return;
+      }
+      if (e.key === 'Tab' && presetManagementModal.classList.contains('open')) {
+        const focusable = getPresetManagementFocusableElements();
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!focusable.includes(document.activeElement) || (e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first)?.focus();
+        }
+      }
       if (e.key === 'Escape') {
         closeResetModal();
         closeWarningsModal();
@@ -6357,6 +6631,13 @@
     window.addEventListener('hashchange', syncRouteView);
 
     (function init() {
+      const aboutPatchContent = document.getElementById('about-patch-content');
+      document.querySelectorAll('#patch-notes-modal .patch-entry').forEach(entry => {
+        const section = document.createElement('div');
+        section.className = 'about-patch-entry';
+        entry.querySelectorAll(':scope > .patch-entry-head, :scope > .patch-items').forEach(element => section.appendChild(element.cloneNode(true)));
+        aboutPatchContent.appendChild(section);
+      });
       let savedTheme = 'light';
       let savedBannerCollapsed = false;
       try {
