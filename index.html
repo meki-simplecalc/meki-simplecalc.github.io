@@ -36,7 +36,7 @@
           </svg>
         </div>
         <div class="brand-title-row">
-          <h1 class="brand-title">메키 간편계산기 <button id="btn-patch-notes" type="button" class="version-badge" title="패치노트 보기" aria-label="버전 v2.0 패치노트 보기" data-app-version>v2.0</button></h1>
+          <h1 class="brand-title">메키 간편계산기 <button id="btn-patch-notes" type="button" class="version-badge" title="패치노트 보기" aria-label="패치노트 보기" data-app-version>v2.0</button></h1>
           <button id="btn-about-calculator" type="button" class="about-calculator-btn" aria-label="간편계산기 안내"><span class="about-label-desktop" aria-hidden="true">간편계산기 안내</span><span class="about-label-mobile" aria-hidden="true">가이드</span></button>
         </div>
       </div>
@@ -385,16 +385,8 @@
       </div>
     </div>
 
-  <!-- 패치노트 모달 -->
-  <div id="patch-notes-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="patch-modal-title">
-    <div class="modal-box modal-lg">
-      <div class="modal-header-row">
-        <h3 id="patch-modal-title" class="modal-title">패치노트</h3>
-        <button id="btn-patch-close-x" type="button" class="btn btn-sm" aria-label="닫기">✕</button>
-      </div>
-      <div class="patch-list">
-        <div class="accordion-panel-inner patch-list-inner">
-        <div class="patch-entry">
+  <template id="patch-notes-template">
+        <div class="about-patch-entry">
           <div class="patch-entry-head">
             <span class="patch-ver">v2.0</span>
             <span class="patch-tag">최신</span>
@@ -408,13 +400,7 @@
             <li><strong>소개 페이지 추가 및 주소 이전:</strong> 처음 사용하시는 분들을 위한 계산기 소개 페이지(메키 간편계산기란?)를 추가했으며, 공식 주소를 <a href="https://meki-simplecalc.github.io/" target="_blank" rel="noopener noreferrer">https://meki-simplecalc.github.io/</a>로 이전했습니다.</li>
           </ul>
         </div>
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button id="btn-patch-close" type="button" class="btn">닫기</button>
-      </div>
-    </div>
-  </div>
+  </template>
 
   <div id="scenario-guide-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="scenario-guide-title">
     <div class="modal-box scenario-guide-modal-box">
@@ -429,7 +415,7 @@
       </div>
       <div id="scenario-guide-content" class="scenario-guide-content long-modal-body scroll-bounce-area"></div>
       <div class="modal-actions long-modal-fixed">
-        <button id="btn-scenario-guide-close" type="button" class="btn">닫기</button>
+        <button id="btn-scenario-guide-about" type="button" class="btn scenario-guide-about">효율 계산/비교 가이드 보기 →</button>
       </div>
     </div>
   </div>

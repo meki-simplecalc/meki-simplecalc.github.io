@@ -1268,7 +1268,7 @@
               class="accordion-trigger ${isOpen ? 'open' : ''} ${stat ? '' : 'placeholder'}"
               data-uid="${row.uid}"
             >
-              <span class="label-text ${stat?.isUniquePotential ? 'unique-potential-name' : ''}">${stat ? stat.name : '스탯을 선택하세요'}</span>
+              <span class="label-text ${isSpecialPotentialStat(stat) ? 'unique-potential-name' : ''}">${stat ? stat.name : '스탯을 선택하세요'}</span>
               <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
               </svg>
@@ -1319,7 +1319,7 @@
                       data-list="${listKey}"
                       data-stat="${s.id}"
                     >
-                      <span class="${s.isUniquePotential ? 'unique-potential-name' : ''}">${s.name}</span>
+                      <span class="${isSpecialPotentialStat(s) ? 'unique-potential-name' : ''}">${s.name}</span>
                       ${selected ? `
                         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -1376,6 +1376,14 @@
     function renderScenarioGuideCards() {
       const content = document.getElementById('scenario-guide-content');
       if (!content) return;
+      const guide = {
+        A: ['효율 계산/비교', 'about-eff'],
+        C: ['옵션 교체', 'about-swap'],
+        D: ['옵션 환산', 'about-conv'],
+      }[activeExampleGuideTab];
+      const guideButton = document.getElementById('btn-scenario-guide-about');
+      guideButton.textContent = `${guide[0]} 가이드 보기 →`;
+      guideButton.dataset.aboutTarget = guide[1];
       document.querySelectorAll('[data-example-tab]').forEach(button => {
         const active = button.dataset.exampleTab === activeExampleGuideTab;
         button.classList.toggle('active', active);
@@ -2554,13 +2562,23 @@
         .map(r => formatStatWithVal(r.statId, parseNum(r.value)));
     }
 
+    function isSpecialPotentialStat(stat) {
+      return Boolean(stat && (stat.isUniquePotential || stat.id === 'finalDmg'));
+    }
+
+    function getSpecialPotentialNames() {
+      return [...new Set(STATS.filter(isSpecialPotentialStat).flatMap(stat => [stat.name, REF_DISPLAY_NAMES[stat.id], SHARE_STAT_LABELS[stat.id]]).filter(Boolean))]
+        .sort((left, right) => right.length - left.length);
+    }
+
+    function getSpecialPotentialPattern(names = getSpecialPotentialNames()) {
+      return new RegExp(names.map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+    }
+
     function highlightUniqueNames(text) {
-      let html = escapeHTML(text);
-      for (const stat of STATS.filter(item => item.isUniquePotential)) {
-        const name = escapeHTML(stat.name);
-        html = html.split(name).join(`<span class="unique-potential-name">${name}</span>`);
-      }
-      return html;
+      const html = escapeHTML(text);
+      if (appState.activeTab !== 'A') return html;
+      return html.replace(getSpecialPotentialPattern(getSpecialPotentialNames().map(escapeHTML)), name => `<span class="unique-potential-name">${name}</span>`);
     }
 
     const SHARE_STAT_LABELS = {
@@ -3036,7 +3054,7 @@
                   <div class="rank-item ${idx === 0 ? 'rank-first' : ''} ${splitBossNormal ? 'rank-dual' : ''}">
                     <div class="rank-left">
                       <span class="rank-badge">${idx + 1}위</span>
-                      <span class="rank-name">${highlightUniqueNames(item.labelWithVal)}${composite && item.rows.some(row => STAT_MAP[row.statId].isUniquePotential) ? ` <small>(${highlightUniqueNames(formatShareStatRows(item.rows))})</small>` : ''}</span>
+                      <span class="rank-name">${highlightUniqueNames(item.labelWithVal)}${composite && item.rows.some(row => isSpecialPotentialStat(STAT_MAP[row.statId])) ? ` <small>(${highlightUniqueNames(formatShareStatRows(item.rows))})</small>` : ''}</span>
                     </div>
                     ${splitBossNormal ? `
                       <div class="rank-dual-values tabular-nums">
@@ -3921,6 +3939,11 @@
       return result.length ? result : [''];
     }
 
+    function wrapSpecialPotentialCanvasLines(ctx, text, maxWidth) {
+      const protectedText = String(text || '').replace(getSpecialPotentialPattern(), name => name.replace(/ /g, '\u00a0'));
+      return wrapCanvasLines(ctx, protectedText, maxWidth).map(line => line.replace(/\u00a0/g, ' '));
+    }
+
     function getSharePalette() {
       const isDark = document.documentElement.classList.contains('dark');
       if (isDark) {
@@ -4047,6 +4070,28 @@
 
       function setFont(weight, size) {
         ctx.font = `${weight} ${size}px ${fontStack}`;
+      }
+
+      function drawSpecialPotentialText(text, x, y, baseColor) {
+        const pattern = getSpecialPotentialPattern();
+        const color = getComputedStyle(document.documentElement).getPropertyValue('--unique-potential-color').trim();
+        const align = ctx.textAlign;
+        let position = x - (align === 'center' ? ctx.measureText(text).width / 2 : align === 'right' ? ctx.measureText(text).width : 0);
+        let cursor = 0;
+        ctx.textAlign = 'left';
+        for (const match of text.matchAll(pattern)) {
+          const before = text.slice(cursor, match.index);
+          ctx.fillStyle = baseColor;
+          ctx.fillText(before, position, y);
+          position += ctx.measureText(before).width;
+          ctx.fillStyle = color;
+          ctx.fillText(match[0], position, y);
+          position += ctx.measureText(match[0]).width;
+          cursor = match.index + match[0].length;
+        }
+        ctx.fillStyle = baseColor;
+        ctx.fillText(text.slice(cursor), position, y);
+        ctx.textAlign = align;
       }
 
       function rateColor(type) {
@@ -4205,7 +4250,7 @@
             const spec = getCanvasRelicBadgeSpec(it.appliedRelics, it.isRange);
             setFont(600, 11.5);
             const detailsLines = it.details?.length
-              ? wrapCanvasLines(ctx, it.details.join(' + '), innerW - 40)
+              ? wrapSpecialPotentialCanvasLines(ctx, it.details.join(' + '), innerW - 40)
               : [];
             const detailsHeight = detailsLines.length ? detailsLines.length * 14 + 4 : 0;
             const h = (it.bossRateText ? (spec ? 132 : 112) : (spec ? 116 : 96)) + detailsHeight;
@@ -4221,11 +4266,11 @@
               ctx.textBaseline = 'top';
               setFont(700, 15);
               ctx.fillStyle = P.text;
-              ctx.fillText(`${it.label} · 최종 DPS 상승률`, innerX + innerW / 2, y + 14);
+              drawSpecialPotentialText(`${it.label} · 최종 DPS 상승률`, innerX + innerW / 2, y + 14, P.text);
               if (detailsLines.length) {
                 setFont(600, 11.5);
                 ctx.fillStyle = P.textMuted;
-                detailsLines.forEach((line, idx) => ctx.fillText(line, innerX + innerW / 2, y + 35 + idx * 14));
+                detailsLines.forEach((line, idx) => drawSpecialPotentialText(line, innerX + innerW / 2, y + 35 + idx * 14, P.textMuted));
               }
 
               const valueY = detailsLines.length ? y + 37 + detailsHeight : y + 46;
@@ -4247,7 +4292,7 @@
               const spec = getCanvasRelicBadgeSpec(it.appliedRelics, it.isRange);
               setFont(600, 10.5);
               const detailsLines = it.details?.length
-                ? wrapCanvasLines(ctx, it.details.join(' + '), innerW - 150)
+                ? wrapSpecialPotentialCanvasLines(ctx, it.details.join(' + '), innerW - 150)
                 : [];
               const detailsHeight = detailsLines.length ? detailsLines.length * 12 + 4 : 0;
               const rowH = (it.bossRateText ? (spec ? 82 : 68) : (spec ? 66 : 52)) + detailsHeight;
@@ -4276,11 +4321,11 @@
                 setFont(700, 15.5);
                 ctx.fillStyle = P.text;
                 ctx.textAlign = 'left';
-                ctx.fillText(it.label, innerX + 72, y + (detailsLines.length ? 18 : rowH / 2 + 0.5));
+                drawSpecialPotentialText(it.label, innerX + 72, y + (detailsLines.length ? 18 : rowH / 2 + 0.5), P.text);
                 if (detailsLines.length) {
                   setFont(600, 10.5);
                   ctx.fillStyle = P.textMuted;
-                  detailsLines.forEach((line, lineIdx) => ctx.fillText(line, innerX + 72, y + 34 + lineIdx * 12));
+                  detailsLines.forEach((line, lineIdx) => drawSpecialPotentialText(line, innerX + 72, y + 34 + lineIdx * 12, P.textMuted));
                 }
 
                 ctx.textAlign = 'right';
@@ -4936,7 +4981,11 @@
         return;
       }
     });
-    document.getElementById('btn-scenario-guide-close').addEventListener('click', closeScenarioGuideModal);
+    document.getElementById('btn-scenario-guide-about').addEventListener('click', e => {
+      const target = e.currentTarget.dataset.aboutTarget;
+      closeScenarioGuideModal();
+      openAboutPage(target);
+    });
     document.getElementById('btn-scenario-guide-close-x').addEventListener('click', closeScenarioGuideModal);
 
     // Step 3 결과 이미지 공유 모달
@@ -6052,23 +6101,7 @@
       if (e.target === applySwapModal) closeSwapApplyModal();
     });
 
-    // 패치노트 모달
-    const patchNotesModal = document.getElementById('patch-notes-modal');
-
-    function openPatchNotesModal() {
-      patchNotesModal.classList.add('open');
-      const patchListEl = patchNotesModal.querySelector('.patch-list');
-      if (patchListEl) bindAccordionEffects(patchListEl);
-      updateFloatingResultChip();
-    }
-    function closePatchNotesModal() { patchNotesModal.classList.remove('open'); updateFloatingResultChip(); }
-
-    document.getElementById('btn-patch-notes').addEventListener('click', openPatchNotesModal);
-    document.getElementById('btn-patch-close').addEventListener('click', closePatchNotesModal);
-    document.getElementById('btn-patch-close-x').addEventListener('click', closePatchNotesModal);
-    patchNotesModal.addEventListener('click', e => {
-      if (e.target === patchNotesModal) closePatchNotesModal();
-    });
+    document.getElementById('btn-patch-notes').addEventListener('click', () => openAboutPage('about-patch-notes'));
     document.addEventListener('keydown', e => {
       if (resetModal.classList.contains('open') && appState.pendingResetMode === 'intervals') {
         if (e.key === 'Escape') {
@@ -6104,7 +6137,6 @@
         closeResetModal();
         closeWarningsModal();
         closeSwapApplyModal();
-        closePatchNotesModal();
         closeShareImageModal();
         closePresetManagementModal();
         closeScenarioGuideModal();
@@ -6612,7 +6644,6 @@
         closeResetModal();
         closeWarningsModal();
         closeSwapApplyModal();
-        closePatchNotesModal();
         closeShareImageModal();
         closePresetManagementModal();
         closeScenarioGuideModal();
@@ -6732,14 +6763,8 @@
 
     (function init() {
       document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = APP_VERSION; });
-      document.getElementById('btn-patch-notes').setAttribute('aria-label', `버전 ${APP_VERSION} 패치노트 보기`);
       const aboutPatchContent = document.getElementById('about-patch-content');
-      document.querySelectorAll('#patch-notes-modal .patch-entry').forEach(entry => {
-        const section = document.createElement('div');
-        section.className = 'about-patch-entry';
-        entry.querySelectorAll(':scope > .patch-entry-head, :scope > .patch-items').forEach(element => section.appendChild(element.cloneNode(true)));
-        aboutPatchContent.appendChild(section);
-      });
+      aboutPatchContent.appendChild(document.getElementById('patch-notes-template').content.cloneNode(true));
       let savedTheme = 'light';
       let savedBannerCollapsed = false;
       try {
