@@ -36,12 +36,9 @@
           </svg>
         </div>
         <div class="brand-title-row">
-          <h1 class="brand-title">메키 간편계산기</h1>
-          <div class="brand-action-stack">
-            <button id="btn-patch-notes" type="button" class="version-badge" title="패치노트 보기" aria-label="버전 v2.0 패치노트 보기">
-              v2.0
-            </button>
-            <button id="btn-about-calculator" type="button" class="about-calculator-btn"><span class="about-label-desktop">간편계산기 안내</span><span class="about-label-mobile">가이드</span></button>
+          <h1 class="brand-title">메키 간편계산기 <button id="btn-patch-notes" type="button" class="version-badge" title="패치노트 보기" aria-label="버전 v2.0 패치노트 보기" data-app-version>v2.0</button></h1>
+          <div class="brand-guide-slot">
+            <button id="btn-about-calculator" type="button" class="about-calculator-btn" aria-label="간편계산기 안내"><span class="about-label-short" aria-hidden="true">가이드</span><span class="about-label-expanded" aria-hidden="true">간편계산기 안내</span></button>
           </div>
         </div>
       </div>
@@ -202,18 +199,19 @@
         <button type="button" data-about-section="about-presets">프리셋</button>
         <button type="button" data-about-section="about-models">근사 계산 모델</button>
         <button type="button" data-about-section="about-notes">기타</button>
+        <button type="button" data-about-section="about-patch-notes">패치노트</button>
       </div>
     </nav>
     <div class="about-page-content">
       <div class="about-title-row">
-        <h1 id="about-page-title">메키 간편계산기란?</h1>
-        <button type="button" class="about-update-chip" data-about-section="about-patch-notes"><span class="version-badge about-version-badge">v2.0</span><span>최근 업데이트 · 유물/근사모델·UI 개편 →</span></button>
+        <div class="about-intro-title"><img src="./apple-touch-icon.png" alt="" aria-hidden="true"><h1 id="about-page-title">메키 간편계산기란?</h1></div>
+        <button type="button" class="about-update-chip" data-about-section="about-patch-notes"><span data-app-version>v2.0</span> 패치노트 <span aria-hidden="true">→</span></button>
       </div>
       <section id="about-principles" class="about-section-card">
         <span class="about-core-badge">핵심 원칙</span>
         <h3>⚡️ 입력은 최소한으로, 계산은 빠르게</h3>
         <p>게임 중 계산기가 필요한 대부분의 상황에서는 몇 가지 현재 스탯 값만 있어도 충분합니다. <strong class="about-brand-name">메키 간편계산기</strong>는 전체 프리셋의 수십 가지 스탯을 매번 입력해야 하는 진입장벽을 줄이고 계산에 꼭 필요한 현재 스탯만을 입력받도록 설계됐습니다.</p>
-        <figure class="about-figure"><img src="./images/about/01-min-input.png" alt="최대 데미지 효율 계산에 필요한 현재 스탯 입력 예시" loading="lazy"><figcaption>최대 데미지 효율 계산시 현재의 최소/최대 데미지 값만을 요구합니다.</figcaption></figure>
+        <figure class="about-figure"><img src="./images/about/01-min-input.png" width="789" height="494" alt="최대 데미지 효율 계산에 필요한 현재 스탯 입력 예시" loading="lazy"><figcaption>최대 데미지 효율 계산시 현재의 최소/최대 데미지 값만을 요구합니다.</figcaption></figure>
         <p>이렇게 계산기에서 입력한 스탯은 자동으로 프리셋 스탯으로 저장(브라우저 로컬 저장, 외부 전송 X)되어 프리셋을 별도로 입력할 필요가 없습니다.</p>
         <h3>✅ 계산 과정 투명 공개</h3>
         <p>모든 계산 결과의 계산과정을 공개하여 누구나 검증할 수 있습니다.</p>
@@ -224,7 +222,7 @@
         <h3>유물</h3>
         <p><strong class="about-brand-name">메키 간편계산기</strong>는 계산 결과에 직접적인 영향을 끼칠 수 있는 주요 유물 5종(육각 수정 목걸이, 고대의 책, 순환의 고리, 감정의 물병, 헬레나의 오래된 장갑)을 고려한 계산을 지원합니다.</p>
         <p>스탯 입력과 마찬가지로 최소 입력 원칙에 따라, 모든 유물의 장착 여부와 각성 수치를 입력할 필요가 없으며 계산에 필요한 유물에 대해서만 입력을 요구합니다.</p>
-        <figure class="about-figure"><img src="./images/about/02-relics.png" alt="공격 속도와 크리티컬 확률 계산에 필요한 유물 입력 예시" loading="lazy"><figcaption>공격 속도와 크리티컬 확률 효율 계산 시 책, 고리, 물병, 장갑의 장착 여부 및 각성 수치 입력을 요구하며, 계산에 정확히 반영합니다.</figcaption></figure>
+        <figure class="about-figure"><img src="./images/about/02-relics.png" width="776" height="788" alt="공격 속도와 크리티컬 확률 계산에 필요한 유물 입력 예시" loading="lazy"><figcaption>공격 속도와 크리티컬 확률 효율 계산 시 책, 고리, 물병, 장갑의 장착 여부 및 각성 수치 입력을 요구하며, 계산에 정확히 반영합니다.</figcaption></figure>
         <p class="about-note">* 유물 장착에 따른 부가 효과를 계산 시에 고려하는 것이며, 유물 자체의 DPS 효율이나 유물 교체 기능은 직접 지원하지 않습니다.</p>
       </section>
       <section id="about-eff" class="about-section-card">
@@ -232,37 +230,37 @@
         <p>개별 스탯의 효율을 비교하거나 복수 스탯으로 구성된 옵션들을 합산해 순위를 계산합니다.</p>
         <h4>(1) 개별 스탯</h4>
         <p>특정 스탯 하나의 효율을 계산하거나, 여러 스탯들의 효율을 독립적으로 계산하여 비교합니다. 이는 어빌리티 능력, 잠재 능력의 비교 등에 활용될 수 있습니다.</p>
-        <figure class="about-figure"><img src="./images/about/03-eff-ability.png" alt="어빌리티 옵션 효율 비교 예시" loading="lazy"><figcaption>어빌리티 옵션(미스틱 최대 수치)의 효율 비교 예시</figcaption></figure>
-        <figure class="about-figure"><img src="./images/about/04-eff-potential.png" alt="잠재 옵션 효율 비교 예시" loading="lazy"><figcaption>잠재 옵션(미스틱)의 효율 비교 예</figcaption></figure>
+        <figure class="about-figure"><img src="./images/about/03-eff-ability.png" width="755" height="379" alt="어빌리티 옵션 효율 비교 예시" loading="lazy"><figcaption>어빌리티 옵션(미스틱 최대 수치)의 효율 비교 예시</figcaption></figure>
+        <figure class="about-figure"><img src="./images/about/04-eff-potential.png" width="745" height="625" alt="잠재 옵션 효율 비교 예시" loading="lazy"><figcaption>잠재 옵션(미스틱)의 효율 비교 예</figcaption></figure>
         <h4>(2) 종합 옵션</h4>
         <p>여러 스탯들이 합산된 종합 옵션 전체의 효율을 계산 또는 비교합니다. 특정 부위의 전체 잠재 옵션, 어빌리티 전체, 특정 장비 옵션 전체의 효율을 계산 또는 비교하는 데에 활용될 수 있습니다.</p>
-        <figure class="about-figure"><img src="./images/about/05-eff-composite.png" alt="어깨 윗잠 전체의 DPS 기여도 계산 예시" loading="lazy"><figcaption>어깨 윗잠 전체의 DPS 기여도 계산 예시 (책·고리 장착 상태 반영)</figcaption></figure>
-        <button type="button" class="btn" data-go-tab="#eff-stat">이 탭에서 바로 계산하기</button>
+        <figure class="about-figure"><img src="./images/about/05-eff-composite.png" width="790" height="781" alt="어깨 윗잠 전체의 DPS 기여도 계산 예시" loading="lazy"><figcaption>어깨 윗잠 전체의 DPS 기여도 계산 예시 (책·고리 장착 상태 반영)</figcaption></figure>
+        <div class="about-tab-actions"><button type="button" class="btn about-go-tab" data-go-tab="#eff-stat"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M13 2L4.5 13.5H11.5L10.5 22L19.5 10.5H12.5L13 2Z" fill="#f59e0b" stroke="#d97706" stroke-width="1.3" stroke-linejoin="round"/></svg></span>이 탭에서 바로 계산하기 <span aria-hidden="true">→</span></button></div>
       </section>
       <section id="about-swap" class="about-section-card">
         <h3><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#0ea5e9"/><path d="M7.5 10H16.5L14 7.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 14H7.5L10 16.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>옵션 교체</h3>
         <p>빠질 스탯과 추가될 스탯을 입력해 교체 시 최종 이득·손해를 계산합니다. 장비, 잠재 능력, 용사의 여정 등의 옵션 교체가 이득인지 손해인지 판단하기 위해 사용할 수 있습니다. ("왼 vs 오 뭐가 좋냐?")</p>
-        <figure class="about-figure"><img src="./images/about/06-swap.png" alt="아랫잠 옵션 교체 비교 예시" loading="lazy"><figcaption>아랫잠 왼vs오 예시</figcaption></figure>
+        <figure class="about-figure"><img src="./images/about/06-swap.png" width="787" height="793" alt="아랫잠 옵션 교체 비교 예시" loading="lazy"><figcaption>아랫잠 왼vs오 예시</figcaption></figure>
         <p>계산 결과 창 우하단의 '교체 후 수치 프리셋에 적용' 버튼을 클릭하면 옵션 교체에 따른 현재 스탯 변동이 프리셋에 바로 반영됩니다.</p>
-        <button type="button" class="btn" data-go-tab="#swap">이 탭에서 바로 계산하기</button>
+        <div class="about-tab-actions"><button type="button" class="btn about-go-tab" data-go-tab="#swap"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#0ea5e9"/><path d="M7.5 10H16.5L14 7.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 14H7.5L10 16.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>이 탭에서 바로 계산하기 <span aria-hidden="true">→</span></button></div>
       </section>
       <section id="about-conv" class="about-section-card">
         <h3><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M12 6.8V17.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/><path d="M14.7 9.4C14.3 8.6 13.3 8.1 12 8.1C10.5 8.9 9.4 9.4 12 12C13.6 12.4 14.6 12.9 14.6 14C14.6 15.1 13.5 15.9 12 15.9C10.6 15.9 9.6 15.3 9.2 14.4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg></span>옵션 환산</h3>
         <p>기준 스탯과 동일한 최종 DPS 상승률을 내는 다른 스탯 수치를 역산하거나, 복수 스탯 옵션끼리 배수를 환산합니다.</p>
         <h4>(1) 개별 스탯</h4>
         <p>주문의 흔적 작에서 주스탯/공격력/데미지 증폭을 상호 환산하는 등에 활용될 수 있습니다.</p>
-        <figure class="about-figure"><img src="./images/about/07-conv-stat.png" alt="데미지 증폭을 주스탯과 공격력으로 환산한 예시" loading="lazy"><figcaption>데미지 증폭 &lt;-&gt; 공격력, 주스탯 환산 예시</figcaption></figure>
+        <figure class="about-figure"><img src="./images/about/07-conv-stat.png" width="759" height="234" alt="데미지 증폭을 주스탯과 공격력으로 환산한 예시" loading="lazy"><figcaption>데미지 증폭 &lt;-&gt; 공격력, 주스탯 환산 예시</figcaption></figure>
         <h4>(2) 종합 옵션</h4>
         <p>완성된 주흔작이 15% 주문서의 몇 작 급인지, 또는 큐브 한 부위가 주스탯 몇% 급인지를 계산하는 상황 등에서 활용될 수 있습니다.</p>
-        <figure class="about-figure"><img src="./images/about/08-conv-composite.png" alt="완성된 주흔작을 주문서 작 수로 환산한 예시" loading="lazy"><figcaption>완성된 주흔작 &lt;-&gt; 115레벨 15% 주문서  환산 예시</figcaption></figure>
-        <button type="button" class="btn" data-go-tab="#conv-stat">이 탭에서 바로 계산하기</button>
+        <figure class="about-figure"><img src="./images/about/08-conv-composite.png" width="789" height="780" alt="완성된 주흔작을 주문서 작 수로 환산한 예시" loading="lazy"><figcaption>완성된 주흔작 &lt;-&gt; 115레벨 15% 주문서  환산 예시</figcaption></figure>
+        <div class="about-tab-actions"><button type="button" class="btn about-go-tab" data-go-tab="#conv-stat"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M12 6.8V17.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/><path d="M14.7 9.4C14.3 8.6 13.3 8.1 12 8.1C10.5 8.9 9.4 9.4 12 12C13.6 12.4 14.6 12.9 14.6 14C14.6 15.1 13.5 15.9 12 15.9C10.6 15.9 9.6 15.3 9.2 14.4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg></span>이 탭에서 바로 계산하기 <span aria-hidden="true">→</span></button></div>
       </section>
       <section id="about-presets" class="about-section-card">
         <h3>프리셋</h3>
         <p><strong class="about-brand-name">메키 간편계산기</strong>는 현재 스탯과 유물 설정을 프리셋별로 저장해 계산기와 연동합니다.</p>
-        <figure class="about-figure"><img src="./images/about/09-preset-stats.png" alt="프리셋 관리 창의 스탯 설정 예시" loading="lazy"><figcaption>프리셋 관리 창의 예시이며, 미리 입력하지 않아도 계산기 사용에 따라 현재 스탯 값이 채워집니다.</figcaption></figure>
+        <figure class="about-figure"><img src="./images/about/09-preset-stats.png" width="581" height="755" alt="프리셋 관리 창의 스탯 설정 예시" loading="lazy"><figcaption>프리셋 관리 창의 예시이며, 미리 입력하지 않아도 계산기 사용에 따라 현재 스탯 값이 채워집니다.</figcaption></figure>
         <p>'기준 단위' 만큼의 변화량이 DPS를 얼마나 변화시키는지를 나타내는 '구간 효율'을 표기하여 각 스탯들의 효율을 가늠할 수 있습니다. 기준 단위 수치는 사용자 선호에 맞는 자유로운 수정이 가능합니다.</p>
-        <figure class="about-figure"><img src="./images/about/10-preset-relics.png" alt="프리셋 관리 창의 유물 설정 예시" loading="lazy"><figcaption>프리셋 관리 창에서 지원하는 5종 유물의 장착 여부 및 각성을 확인·조정할 수 있으며, 계산기 사용에 따라 반영됩니다.</figcaption></figure>
+        <figure class="about-figure"><img src="./images/about/10-preset-relics.png" width="562" height="436" alt="프리셋 관리 창의 유물 설정 예시" loading="lazy"><figcaption>프리셋 관리 창에서 지원하는 5종 유물의 장착 여부 및 각성을 확인·조정할 수 있으며, 계산기 사용에 따라 반영됩니다.</figcaption></figure>
       </section>
       <section id="about-models" class="about-section-card">
         <h3>근사 계산 모델</h3>

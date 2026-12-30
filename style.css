@@ -5702,6 +5702,155 @@
       .banner-toggle-btn { padding: 3px 7px; font-size: 12px; }
     }
 
+    .brand-title .version-badge,
+    .dark .brand-title .version-badge {
+      display: inline;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #665f56;
+      font-size: 0.58em;
+      font-weight: 600;
+      line-height: inherit;
+      vertical-align: baseline;
+      box-shadow: none;
+    }
+
+    .dark .brand-title .version-badge { color: #b6b4ae; }
+    .brand-title .version-badge:hover,
+    .brand-title .version-badge:focus-visible { color: var(--accent); background: transparent; }
+
+    .brand-guide-slot {
+      position: relative;
+      flex: 0 0 58px;
+      height: 38px;
+    }
+
+    .brand-guide-slot .about-calculator-btn {
+      position: absolute;
+      z-index: 1;
+      top: 0;
+      left: 0;
+      width: 58px;
+      height: 38px;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--accent-border);
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: width 0.2s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .about-label-short,
+    .about-label-expanded {
+      position: absolute;
+      top: 50%;
+      left: 11px;
+      transform: translateY(-50%);
+      transition: opacity 0.15s ease;
+    }
+
+    .about-label-expanded { opacity: 0; }
+
+    @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+      .brand-guide-slot .about-calculator-btn:hover,
+      .brand-guide-slot .about-calculator-btn:focus-visible { width: 144px; }
+      .brand-guide-slot .about-calculator-btn:hover .about-label-short,
+      .brand-guide-slot .about-calculator-btn:focus-visible .about-label-short { opacity: 0; }
+      .brand-guide-slot .about-calculator-btn:hover .about-label-expanded,
+      .brand-guide-slot .about-calculator-btn:focus-visible .about-label-expanded { opacity: 1; }
+    }
+
+    .about-section-nav button.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+
+    .about-title-row {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border: 1px solid var(--border-main);
+      border-radius: 8px;
+      background: var(--bg-sub);
+    }
+
+    .about-intro-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .about-intro-title img {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      border-radius: 8px;
+    }
+
+    .about-update-chip {
+      padding: 6px 11px;
+      gap: 4px;
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .about-tab-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .about-page-content .about-go-tab {
+      min-height: 42px;
+      margin-top: 0;
+      padding: 9px 20px;
+      gap: 8px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 14px;
+      font-weight: 700;
+      white-space: normal;
+    }
+
+    .about-page-content .about-go-tab:hover,
+    .about-page-content .about-go-tab:focus-visible {
+      border-color: var(--accent);
+      background: var(--bg-hover);
+      color: var(--accent);
+    }
+
+    @media (max-width: 640px) {
+      .about-title-row { justify-content: flex-start; }
+      .about-page-content .about-go-tab { width: 100%; justify-content: center; }
+    }
+
+    @media (max-width: 360px) {
+      .header-inner { padding-right: 7px; padding-left: 7px; gap: 4px; }
+      .brand { gap: 4px; }
+      .brand-icon { width: 30px; height: 30px; }
+      .brand-title-row { gap: 3px; }
+      .brand-title { font-size: 15px; }
+      .brand-guide-slot { flex-basis: 48px; height: 34px; }
+      .brand-guide-slot .about-calculator-btn { width: 48px; height: 34px; font-size: 12px; }
+      .about-label-short, .about-label-expanded { left: 8px; }
+      .btn-header-pill.btn-header-management { padding-right: 6px; padding-left: 6px; }
+      .btn-theme-circle { width: 34px; height: 34px; }
+      .about-intro-title img { width: 32px; height: 32px; }
+      .about-page-content h1 { font-size: 20px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,

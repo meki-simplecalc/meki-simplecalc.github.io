@@ -1,6 +1,8 @@
 
     'use strict';
 
+    const APP_VERSION = 'v2.0';
+
     const { STATS, STAT_MAP, CURRENT_FIELD_META, REF_DISPLAY_NAMES, ASPD_APPROX_WEIGHT, MAIN_STAT_APPROX_WEIGHT, DEFAULT_INTERVAL_DELTAS, RELICS, RELIC_MAP, getDefaultRelicsState, getRelevantRelicIds, getHelenaRatio, getBookRatio, getBottlePerStack, getBottleStacks, getRingEffect, getNecklaceMult, parseNum, formatCommaInput, sanitizeDecimalInput, fmtNum, formatPercent, formatRefValue, formatStatWithVal, formatPercentRange, formatValueRange, calculateScenario, evalScenarioPair, calcCompositeConversion, computePostSwapStats, calcStatForTargetRate, calcOnePctNeeded, isBossNormalPair, calcOneToOneRatioSingle, calcOneToOneRatio, calcBreakEvenSingle, calcBreakEven } = window.CalcEngine;
 
     /* =========================================================================
@@ -6559,6 +6561,7 @@
         floatingChipEl.classList.add('hidden');
         about.classList.remove('hidden');
         updateHeaderHeightVar();
+        requestAnimationFrame(updateAboutNavActive);
         const target = pendingAboutScrollTarget;
         pendingAboutScrollTarget = null;
         if (target) {
@@ -6604,6 +6607,32 @@
       pendingAboutScrollTarget = target;
       location.hash = '#about';
     }
+
+    function updateAboutNavActive() {
+      if (!document.body.classList.contains('about-view')) return;
+      const nav = document.querySelector('.about-section-nav');
+      const buttons = [...nav.querySelectorAll('button[data-about-section]')];
+      const threshold = nav.getBoundingClientRect().bottom + 32;
+      let active = buttons[0];
+      for (const button of buttons) {
+        const section = document.getElementById(button.dataset.aboutSection);
+        if (section && section.getBoundingClientRect().top <= threshold) active = button;
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) active = buttons[buttons.length - 1];
+      buttons.forEach(button => {
+        const selected = button === active;
+        button.classList.toggle('active', selected);
+        if (selected) button.setAttribute('aria-current', 'location');
+        else button.removeAttribute('aria-current');
+      });
+    }
+
+    let aboutNavScrollPending = false;
+    window.addEventListener('scroll', () => {
+      if (aboutNavScrollPending || !document.body.classList.contains('about-view')) return;
+      aboutNavScrollPending = true;
+      requestAnimationFrame(() => { aboutNavScrollPending = false; updateAboutNavActive(); });
+    }, { passive: true });
     document.getElementById('btn-about-calculator').addEventListener('click', () => openAboutPage());
     document.getElementById('btn-about-back').addEventListener('click', () => {
       if (enteredAboutFromApp) {
@@ -6631,6 +6660,8 @@
     window.addEventListener('hashchange', syncRouteView);
 
     (function init() {
+      document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = APP_VERSION; });
+      document.getElementById('btn-patch-notes').setAttribute('aria-label', `버전 ${APP_VERSION} 패치노트 보기`);
       const aboutPatchContent = document.getElementById('about-patch-content');
       document.querySelectorAll('#patch-notes-modal .patch-entry').forEach(entry => {
         const section = document.createElement('div');
