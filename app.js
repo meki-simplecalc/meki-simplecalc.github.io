@@ -31,6 +31,7 @@
     const STORAGE_KEY_BANNER = 'maple_raise_dps_banner_collapsed_v1';
     const STORAGE_KEY_INTERVAL_DELTAS = 'maple_raise_dps_interval_deltas_v1';
     const CURRENT_STAT_KEYS = Object.keys(CURRENT_FIELD_META);
+    const LEGACY_CURRENT_STAT_COUNT = CURRENT_STAT_KEYS.indexOf('skill4thLevel');
 
     const PRESET_NAME_OPTIONS = [
       '챕터 보스',
@@ -102,6 +103,8 @@
           atkSpeed: '',
           defPen: '',
           monsterDefense: '',
+          skill4thLevel: '',
+          allSkillLevel: '',
         },
         charLevel: '',
         basicRatio: '50',
@@ -309,10 +312,12 @@
     }
 
     function encodePresetCode(name, state) {
+      const statValues = CURRENT_STAT_KEYS.map(key => String(state.stats[key] ?? ''));
+      while (statValues.length > LEGACY_CURRENT_STAT_COUNT && statValues[statValues.length - 1] === '') statValues.pop();
       const payload = [
         1,
         String(name || '프리셋').slice(0, 40),
-        CURRENT_STAT_KEYS.map(key => String(state.stats[key] ?? '')),
+        statValues,
         String(state.basicRatio ?? '50'),
         state.ratioIsUnknown ? 1 : 0,
         state.critRateUnder100 ? 1 : 0,
@@ -321,7 +326,7 @@
           return [value.equipped ? 1 : 0, value.star];
         }),
       ];
-      if (state.charLevel) payload.push(String(state.charLevel));
+      if (state.charLevel !== '' && state.charLevel !== null && state.charLevel !== undefined) payload.push(String(state.charLevel));
       return `MP2.${encodeUtf8Base64Url(JSON.stringify(payload))}`;
     }
 
@@ -331,7 +336,7 @@
       const payload = JSON.parse(decodeUtf8Base64Url(source.slice(4)));
       if (!Array.isArray(payload) || (payload.length !== 7 && payload.length !== 8) || payload[0] !== 1 ||
           typeof payload[1] !== 'string' || !Array.isArray(payload[2]) ||
-          payload[2].length !== CURRENT_STAT_KEYS.length || !Array.isArray(payload[6]) ||
+          payload[2].length < LEGACY_CURRENT_STAT_COUNT || payload[2].length > CURRENT_STAT_KEYS.length || !Array.isArray(payload[6]) ||
           payload[6].length !== RELICS.length || (payload[4] !== 0 && payload[4] !== 1) ||
           (payload[5] !== 0 && payload[5] !== 1)) {
         throw new Error('지원하지 않는 프리셋 코드입니다.');
@@ -380,7 +385,7 @@
 
     function buildShareLinkPayload() {
       const payload = { v: 1, t: appState.activeTab, x: null, s: [], r: null, c: appState.current.critRateUnder100 ? 1 : 0, l: [] };
-      if (appState.current.charLevel) payload.charLevel = appState.current.charLevel;
+      if (appState.current.charLevel !== '' && appState.current.charLevel !== null && appState.current.charLevel !== undefined) payload.charLevel = String(appState.current.charLevel);
       if (appState.activeTab === 'A') {
         payload.m = appState.tabA.mode === 'composite' ? 'c' : 'i';
         payload.q = appState.tabA.sortMode === 'normal' ? 'n' : 'b';
@@ -692,6 +697,7 @@
       let hasAnyStat = false;
       let onlyFinalDmg = true;
       let needCharLevel = false;
+      let needSkillLevels = false;
       let minCharLevel = 1;
       const rel = appState.current.relics;
 
@@ -700,9 +706,15 @@
         hasAnyStat = true;
         if (r.statId !== 'finalDmg') onlyFinalDmg = false;
 
-        if (STAT_MAP[r.statId].isUniquePotential) {
+        if (STAT_MAP[r.statId].baseStat) {
           needCharLevel = true;
           if (r.statId === 'mainStatPctPer4Levels') minCharLevel = 4;
+        }
+        if (r.statId === 'skill4thLevel' || r.statId === 'allSkillLevel') {
+          needCharLevel = true;
+          needSkillLevels = true;
+          fields.add('skill4thLevel');
+          fields.add('allSkillLevel');
         }
         switch (STAT_MAP[r.statId].baseStat || r.statId) {
           case 'dmg': fields.add('dmg'); break;
@@ -769,6 +781,7 @@
       return {
         fields: orderedKeys,
         needCharLevel,
+        needSkillLevels,
         minCharLevel,
         needRatio,
         hasAnyStat,
@@ -781,8 +794,8 @@
       const missing = required.fields.filter(key =>
         Number.isNaN(parseNum(appState.current.stats[key]))
       );
-      const charLevel = Number(appState.current.charLevel);
-      if (required.needCharLevel && (!Number.isInteger(charLevel) || charLevel < required.minCharLevel)) {
+      const charLevel = parseNum(appState.current.charLevel);
+      if (required.needCharLevel && (!Number.isInteger(charLevel) || (!required.needSkillLevels && charLevel < required.minCharLevel))) {
         missing.unshift('charLevel');
       }
       if (required.needRatio && !appState.current.ratioIsUnknown &&
@@ -1019,9 +1032,11 @@
     }
 
     function renderWarningsHTML(warnings) {
-      const list = Array.isArray(warnings) ? warnings.filter(Boolean) : [];
+      const all = Array.isArray(warnings) ? warnings.filter(Boolean) : [];
+      const skillNotes = [...new Set(all.filter(message => message.startsWith('※ Lv.105~135')))];
+      const list = all.filter(message => !message.startsWith('※ Lv.105~135'));
       currentWarnings = list;
-      if (!list.length) return '';
+      if (!list.length && !skillNotes.length) return '';
 
       const tags = [...new Set(list.map(getWarningShortLabel).filter(Boolean))];
       const tagsHTML = tags.length > 0
@@ -1029,6 +1044,7 @@
         : '';
 
       return `
+        ${list.length ? `
         <button type="button" class="warning-trigger-btn" data-open-warnings-modal aria-haspopup="dialog">
           <span class="warning-trigger-left">
             <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
@@ -1044,6 +1060,8 @@
             </svg>
           </span>
         </button>
+        ` : ''}
+        ${skillNotes.map(message => `<p class="skill-model-note">${escapeHTML(message)}</p>`).join('')}
       `;
     }
 
@@ -1179,7 +1197,7 @@
                 ${STATS.map(s => {
                   const selected = s.id === row.statId;
                   return `
-                    ${s.id === 'mainStatPerLevel' ? '<div class="unique-potential-heading">잠재 고유옵션</div>' : ''}
+                    ${s.id === 'mainStatPerLevel' ? '<div class="unique-potential-heading">고유/특수 옵션</div>' : ''}
                     <button
                       type="button"
                       class="accordion-option ${selected ? 'selected' : ''}"
@@ -1902,7 +1920,7 @@
               <tr><th>스탯명</th><th>현재 값</th><th>기준 단위</th><th>구간 효율 (DPS +%)</th></tr>
             </thead>
             <tbody>
-              ${STATS.filter(stat => !stat.isUniquePotential).map(stat => {
+              ${STATS.filter(stat => !stat.baseStat).map(stat => {
                 const rawValue = appState.current.stats[stat.id];
                 const meta = CURRENT_FIELD_META[stat.id];
                 const intervalResult = calculateIntervalEfficiency(stat.id);
@@ -2675,12 +2693,20 @@
       if (missing.length) {
         const required = getRequiredCurrentFields(activeRows);
         const names = missing.map(key => {
-          const label = key === 'charLevel' ? '캐릭터 레벨' : (CURRENT_FIELD_META[key]?.label.replace(/^현재\s*/, '') || key);
+          const label = key === 'charLevel' ? '캐릭터 레벨' : (['skill4thLevel', 'allSkillLevel'].includes(key) ? CURRENT_FIELD_META[key].label : CURRENT_FIELD_META[key]?.label.replace(/^현재\s*/, '') || key);
           const minimum = key === 'charLevel' && required.minCharLevel === 4 && appState.current.charLevel !== ''
             ? '(4 이상)' : '';
           return `<strong>${escapeHTML(label)}</strong>${minimum}`;
         });
         container.innerHTML = `<div class="status-box missing-current-note">계산을 위해 ${names.join(', ')} 입력이 필요합니다.</div>`;
+        updateShareActionsVisibility();
+        return;
+      }
+
+      const requirements = getRequiredCurrentFields(activeRows);
+      const characterLevel = parseNum(appState.current.charLevel);
+      if (requirements.needSkillLevels && (characterLevel < 100 || characterLevel > 140)) {
+        container.innerHTML = renderStatusBox({ status: 'error', message: '현재 레벨에서는 4스렙, 모스렙 계산이 지원되지 않습니다.' });
         updateShareActionsVisibility();
         return;
       }
@@ -3183,6 +3209,7 @@
           const notices = [
             ...(left0.notices || []), ...(left3.notices || []),
             ...(right0.notices || []), ...(right3.notices || []),
+            ...(conversion0.rightAtRatio?.notices || []), ...(conversion3.rightAtRatio?.notices || []),
           ];
           scenarioNotices.push(...notices);
 
@@ -3405,12 +3432,13 @@
             const targetText = diffRange
               ? `${conv0.label} ${formatValueRange(conv0.value, conv3.value, conv0.unit)}`
               : `${conv0.label} ${formatRefValue(conv0.value)}${conv0.unit}`;
-            const targetEval = conv0.value > 0
+            const targetEval = conv0.value > 0 || tId === 'skill4thLevel' || tId === 'allSkillLevel'
               ? calculateScenario([], [{ statId: tId, value: String(conv0.value) }], effectiveCurrent, 'default', { necklaceStack: 0 })
               : null;
             const targetEval3 = diffRange && conv3.value > 0
               ? calculateScenario([], [{ statId: tId, value: String(conv3.value) }], effectiveCurrent, 'default', { necklaceStack: 3 })
               : targetEval;
+            scenarioNotices.push(...(targetEval?.notices || []), ...(targetEval3?.notices || []));
             const mergedRelicSet = new Set([
               ...(basePair.appliedRelics || []),
               ...((targetEval && targetEval.appliedRelics) || []),

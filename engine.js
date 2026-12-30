@@ -17,9 +17,11 @@
       { id: 'normalDmg',    name: '일반 몬스터 데미지 %', unit: '%', isFlat: false },
       { id: 'minDmg',       name: '최소 데미지 배율 %',   unit: '%', isFlat: false },
       { id: 'maxDmg',       name: '최대 데미지 배율 %',   unit: '%', isFlat: false },
-      { id: 'finalDmg',     name: '최종 데미지 %',        unit: '%', isFlat: false },
+      { id: 'skill4thLevel', name: '4차 스킬 레벨', unit: '', isFlat: true },
       { id: 'mainStatPerLevel', name: '1레벨당 주스탯+', unit: '', isFlat: true, isUniquePotential: true, baseStat: 'mainStatFlat' },
       { id: 'mainStatPctPer4Levels', name: '4레벨당 주스탯%', unit: '%', isFlat: false, isUniquePotential: true, baseStat: 'mainStatPct' },
+      { id: 'allSkillLevel', name: '모든 스킬 레벨', unit: '', isFlat: true, isUniquePotential: true },
+      { id: 'finalDmg',     name: '최종 데미지 %',        unit: '%', isFlat: false },
     ];
 
     const STAT_MAP = Object.fromEntries(STATS.map(s => [s.id, s]));
@@ -41,6 +43,8 @@
       normalDmg:      { label: '현재 일반 몬스터 데미지 %', unit: '%', isFlat: false, placeholder: '예: 100' },
       minDmg:         { label: '현재 최소 데미지 배율 %',   unit: '%', isFlat: false, placeholder: '예: 150' },
       maxDmg:         { label: '현재 최대 데미지 배율 %',   unit: '%', isFlat: false, placeholder: '예: 350' },
+      skill4thLevel:  { label: '현재 4차 스킬 레벨', unit: '', isFlat: true, placeholder: '예: 50' },
+      allSkillLevel:  { label: '현재 모든 스킬 레벨', unit: '', isFlat: true, placeholder: '예: 0' },
     };
 
     const REF_DISPLAY_NAMES = {
@@ -60,6 +64,8 @@
       atkSpeed:     '공격 속도',
       defPen:       '방어관통력',
       finalDmg:     '최종 데미지',
+      skill4thLevel: '4차 스킬 레벨',
+      allSkillLevel: '모든 스킬 레벨',
     };
 
     const ASPD_APPROX_WEIGHT = 0.8;
@@ -83,7 +89,79 @@
       finalDmg: 10,
       mainStatPerLevel: 1,
       mainStatPctPer4Levels: 1,
+      skill4thLevel: 1,
+      allSkillLevel: 1,
     });
+
+    const SKILL_LEVEL_MODEL_M9 = {
+      s4X: [0, 25, 50, 75, 100, 135, 175],
+      s4Y: [1.0, 1.12233, 1.24584, 1.35154, 1.45432, 1.59726, 1.78069],
+      slopeS: 0.004461,
+      mX: [0, 15, 30, 50, 75, 100],
+      mY: [1.0, 1.10622, 1.23598, 1.38783, 1.58707, 1.80594],
+      slopeM: 0.008059,
+      kLevels: [105, 110, 115, 120, 125, 130, 135],
+      kValues: [0.001235, 0.001577, 0.001952, 0.002223, 0.002409, 0.002427, 0.003145],
+    };
+
+    function eval1DLinear(xs, ys, slopeHi, x) {
+      if (x <= xs[0]) return ys[0];
+      const last = xs.length - 1;
+      if (x >= xs[last]) return ys[last] + slopeHi * (x - xs[last]);
+      for (let i = 0; i < last; i++) {
+        if (x >= xs[i] && x <= xs[i + 1]) {
+          const t = (x - xs[i]) / (xs[i + 1] - xs[i]);
+          return ys[i] + t * (ys[i + 1] - ys[i]);
+        }
+      }
+      return ys[last];
+    }
+
+    function interpClamp(xs, ys, x) {
+      if (x <= xs[0]) return { val: ys[0], clamped: x < xs[0] };
+      const last = xs.length - 1;
+      if (x >= xs[last]) return { val: ys[last], clamped: x > xs[last] };
+      for (let i = 0; i < last; i++) {
+        if (x >= xs[i] && x <= xs[i + 1]) {
+          const t = (x - xs[i]) / (xs[i + 1] - xs[i]);
+          return { val: ys[i] + t * (ys[i + 1] - ys[i]), clamped: false };
+        }
+      }
+      return { val: ys[last], clamped: true };
+    }
+
+    function getSkillLevelMultiplier(level, s4, m, model = SKILL_LEVEL_MODEL_M9) {
+      const safeS4 = Math.max(0, s4);
+      const safeM = Math.max(0, m);
+      const fSM = eval1DLinear(model.s4X, model.s4Y, model.slopeS, safeS4 + safeM);
+      const fMS = eval1DLinear(model.s4X, model.s4Y, model.slopeS, safeM);
+      const fM = eval1DLinear(model.mX, model.mY, model.slopeM, safeM);
+      const { val: k, clamped: clampedLevel } = interpClamp(model.kLevels, model.kValues, level);
+      return {
+        mult: fSM + (fM - fMS) + k * safeM * (fSM - fMS),
+        clampedLevel,
+        extrapolatedSkill: safeS4 + safeM > model.s4X[model.s4X.length - 1] || safeM > model.mX[model.mX.length - 1],
+      };
+    }
+
+    function estimateSkillLevelDeltaPct(level, s4, m, ds4 = 0, dm = 0, model = SKILL_LEVEL_MODEL_M9) {
+      if (![level, s4, m, ds4, dm].every(Number.isFinite)) {
+        return { deltaPct: 0, ratio: 1, clampedLevel: false, extrapolatedSkill: false };
+      }
+      const curS4 = Math.max(0, s4);
+      const curM = Math.max(0, m);
+      const nxtS4 = Math.max(0, curS4 + ds4);
+      const nxtM = Math.max(0, curM + dm);
+      const base = getSkillLevelMultiplier(level, curS4, curM, model);
+      const next = getSkillLevelMultiplier(level, nxtS4, nxtM, model);
+      const ratio = base.mult > 0 ? next.mult / base.mult : 1;
+      return {
+        deltaPct: (ratio - 1) * 100,
+        ratio,
+        clampedLevel: base.clampedLevel || next.clampedLevel,
+        extrapolatedSkill: base.extrapolatedSkill || next.extrapolatedSkill,
+      };
+    }
 
     const RELICS = [
       {
@@ -321,7 +399,15 @@
         return { status: 'uncalculable', message: '현재 스탯 또는 계산 대상을 입력해 주세요.' };
       }
 
-      const uniqueRows = [...validRemoved, ...validAdded].filter(row => STAT_MAP[row.statId].isUniquePotential);
+      const skillLevelSelected = [...validRemoved, ...validAdded].some(row =>
+        row.statId === 'skill4thLevel' || row.statId === 'allSkillLevel'
+      );
+      const characterLevel = parseNum(currentState.charLevel);
+      if (skillLevelSelected && Number.isInteger(characterLevel) && (characterLevel < 100 || characterLevel > 140)) {
+        return { status: 'error', message: '현재 레벨에서는 4스렙, 모스렙 계산이 지원되지 않습니다.' };
+      }
+
+      const uniqueRows = [...validRemoved, ...validAdded].filter(row => Boolean(STAT_MAP[row.statId].baseStat));
       if (uniqueRows.length) {
         const level = Number(currentState.charLevel);
         if (!Number.isInteger(level) || level <= 0 ||
@@ -356,6 +442,30 @@
 
       function hasStat(statId) {
         return validAdded.some(r => r.statId === statId) || validRemoved.some(r => r.statId === statId);
+      }
+
+      if (hasStat('skill4thLevel') || hasStat('allSkillLevel')) {
+        const level = parseNum(currentState.charLevel);
+        if (!Number.isInteger(level)) missingFields.push('캐릭터 레벨');
+        else if (level < 100 || level > 140) {
+          return { status: 'error', message: '현재 레벨에서는 4스렙, 모스렙 계산이 지원되지 않습니다.' };
+        }
+        const currS4 = requireCur('skill4thLevel');
+        const currM = requireCur('allSkillLevel');
+        const ds4 = netDelta('skill4thLevel');
+        const dm = netDelta('allSkillLevel');
+        if ((Number.isFinite(currS4) && (currS4 < 0 || currS4 + ds4 < 0)) ||
+            (Number.isFinite(currM) && (currM < 0 || currM + dm < 0))) {
+          return { status: 'error', message: '현재 또는 변경 후 스킬 레벨은 0 이상이어야 합니다.' };
+        }
+        if (Number.isInteger(level) && Number.isFinite(currS4) && Number.isFinite(currM)) {
+          const result = estimateSkillLevelDeltaPct(level, currS4, currM, ds4, dm);
+          totalMult *= result.ratio;
+          steps.push(`스킬 레벨 M9 근사 (Lv.${level}, 4차 ${fmtNum(currS4)} → ${fmtNum(currS4 + ds4)}, 전체 ${fmtNum(currM)} → ${fmtNum(currM + dm)}): ×${result.ratio.toFixed(5)} (${formatPercent(result.deltaPct)})`);
+          if (result.clampedLevel || result.extrapolatedSkill) {
+            notices.push('※ Lv.105~135 범위 외 레벨 또는 스킬 레벨이 매우 높은 구간은 근사 정확도가 떨어질 수 있습니다.');
+          }
+        }
       }
 
       // 1) 일반 합연산 % 스탯 (데미지 % + 육각 수정 목걸이 / 데미지 증폭 %)
@@ -1006,7 +1116,7 @@
           const stat = STAT_MAP[row.statId];
           let statId = row.statId;
           let convertedValue = value;
-          if (stat.isUniquePotential) {
+          if (stat.baseStat) {
             const level = Number(currentState.charLevel);
             const factor = statId === 'mainStatPerLevel' ? level : Math.floor(level / 4);
             if (!Number.isInteger(level) || level <= 0 || factor <= 0) {
@@ -1061,7 +1171,7 @@
       const put = (statId, rawAfter, links = []) => {
         const current = before[statId] ?? parseNum(cur[statId]);
         if (!Number.isFinite(current) || !Number.isFinite(rawAfter)) return;
-        const rounded = statId === 'atkFlat' || statId === 'mainStatFlat'
+        const rounded = ['atkFlat', 'mainStatFlat', 'skill4thLevel', 'allSkillLevel'].includes(statId)
           ? Math.round(rawAfter)
           : Math.round(rawAfter * 10) / 10;
         if (Math.abs(rounded - current) < 1e-12) return;
@@ -1135,7 +1245,7 @@
       const cur = currentState.stats;
       const rel = currentState.relics || getDefaultRelicsState();
 
-      if (stat.isUniquePotential) {
+      if (stat.baseStat) {
         const level = Number(currentState.charLevel);
         const factor = statId === 'mainStatPerLevel' ? level : Math.floor(level / 4);
         if (!Number.isInteger(level) || level <= 0 || factor <= 0) {
@@ -1143,6 +1253,35 @@
         }
         const result = calcStatForTargetRate(stat.baseStat, targetRate, currentState, options);
         return result.status === 'ok' ? { ...result, label, unit, value: result.value / factor } : { ...result, label };
+      }
+
+      if (statId === 'skill4thLevel' || statId === 'allSkillLevel') {
+        const level = parseNum(currentState.charLevel);
+        const currS4 = parseNum(cur.skill4thLevel);
+        const currM = parseNum(cur.allSkillLevel);
+        const missing = [];
+        if (!Number.isInteger(level)) missing.push('캐릭터 레벨');
+        else if (level < 100 || level > 140) {
+          return { status: 'error', label, reason: '현재 레벨에서는 4스렙, 모스렙 계산이 지원되지 않습니다.' };
+        }
+        if (Number.isNaN(currS4)) missing.push(CURRENT_FIELD_META.skill4thLevel.label);
+        if (Number.isNaN(currM)) missing.push(CURRENT_FIELD_META.allSkillLevel.label);
+        if (missing.length) return { status: 'missing', label, missing };
+        if (currS4 < 0 || currM < 0) return { status: 'error', label, reason: '현재 스킬 레벨은 0 이상이어야 합니다.' };
+        if (targetRate <= 0) return { status: 'ok', label, value: 0, unit };
+        const ratioAt = value => statId === 'skill4thLevel'
+          ? estimateSkillLevelDeltaPct(level, currS4, currM, value, 0).ratio
+          : estimateSkillLevelDeltaPct(level, currS4, currM, 0, value).ratio;
+        let high = 1;
+        while (high < 1e12 && ratioAt(high) < 1 + targetRate) high *= 2;
+        if (ratioAt(high) < 1 + targetRate) return { status: 'unavail', label, reason: '목표 상승률에 도달할 수 없습니다.' };
+        let low = 0;
+        for (let iteration = 0; iteration < 70; iteration++) {
+          const mid = (low + high) / 2;
+          if (ratioAt(mid) < 1 + targetRate) low = mid;
+          else high = mid;
+        }
+        return { status: 'ok', label, value: (low + high) / 2, unit };
       }
 
       if (targetRate <= 0) {

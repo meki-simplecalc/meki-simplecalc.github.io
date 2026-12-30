@@ -4919,7 +4919,8 @@
       --unique-potential-color: #fbbf24;
     }
 
-    .unique-potential-name {
+    .unique-potential-name,
+    .accordion-option[data-stat="finalDmg"] > span {
       color: var(--unique-potential-color);
       font-weight: 700;
     }
@@ -4935,6 +4936,12 @@
 
     .missing-current-note {
       color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .skill-model-note {
+      color: var(--text-secondary);
+      font-size: 12px;
       line-height: 1.5;
     }
 
