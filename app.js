@@ -2214,7 +2214,7 @@
             <label for="input-char-level" class="field-label">캐릭터 레벨</label>
             <div class="input-wrap-full">
               <input id="input-char-level" type="text" inputmode="numeric" pattern="[0-9]*"
-                class="hc-input tabular-nums" value="${escapeHTML(appState.current.charLevel)}" placeholder="예: 110" />
+                class="hc-input tabular-nums" value="${escapeHTML(appState.current.charLevel)}" placeholder="" />
             </div>
           </div>
         `;
