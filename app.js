@@ -134,7 +134,7 @@
       return {
         stats: { ...def.stats, ...(parsed.stats || {}) },
         charLevel: parsed.charLevel !== undefined && parsed.charLevel !== null ? String(parsed.charLevel) : '',
-        basicRatio: parsed.basicRatio !== undefined ? String(parsed.basicRatio) : '50',
+        basicRatio: parsed.ratioIsUnknown ? '50' : parsed.basicRatio !== undefined ? String(parsed.basicRatio) : '50',
         ratioIsUnknown: Boolean(parsed.ratioIsUnknown),
         critRateUnder100: Boolean(parsed.critRateUnder100),
         relics: mergedRelics,
@@ -642,7 +642,7 @@
       sharedViewSnapshot = null;
       document.getElementById('shared-view-banner').classList.add('hidden');
       if (render) {
-        history.replaceState(null, '', getCurrentTabHash());
+        history.replaceState(null, '', getRouteUrl(getCurrentTabHash()));
         syncRouteView();
         requestAnimationFrame(() => {
           window.scrollTo(0, scrollY);
@@ -880,6 +880,44 @@
       return Number.isFinite(parsed) ? String(100 - parsed) : '';
     }
 
+    function renderDamageRatioChoices(disabled = false) {
+      const current = parseNum(appState.current.basicRatio);
+      const choices = [
+        { value: 60, label: '기공 위주', ratio: '60:40' },
+        { value: 50, label: '모름', ratio: '50:50' },
+        { value: 40, label: '스킬 위주', ratio: '40:60' },
+      ];
+      return `<div class="ratio-segments" role="group" aria-label="기본 공격·스킬 비중 빠른 선택">${choices.map(choice => `
+        <button type="button" class="ratio-segment ${current === choice.value ? 'active' : ''}" data-ratio-choice="${choice.value}" aria-pressed="${current === choice.value}" ${disabled ? 'disabled' : ''}><span>${choice.label}</span><span class="ratio-segment-value">(${choice.ratio})</span></button>
+      `).join('')}</div>`;
+    }
+
+    function syncDamageRatioControls(editingInput = null) {
+      const basicRatio = String(appState.current.basicRatio ?? '');
+      const skillRatio = getComplementaryDamageRatio(basicRatio);
+      [['input-basic-ratio', basicRatio], ['management-basic-ratio', basicRatio], ['input-skill-ratio', skillRatio], ['management-skill-ratio', skillRatio]].forEach(([id, value]) => {
+        const input = document.getElementById(id);
+        if (input && input !== editingInput && input.value !== value) input.value = value;
+        input?.removeAttribute('aria-invalid');
+      });
+      const current = parseNum(basicRatio);
+      document.querySelectorAll('[data-ratio-choice]').forEach(button => {
+        const active = Number(button.dataset.ratioChoice) === current;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    function selectDamageRatio(value) {
+      appState.current.basicRatio = String(value);
+      appState.current.ratioIsUnknown = value === 50;
+      syncDamageRatioControls();
+      saveCurrentState();
+      updatePresetIntervalResults();
+      updatePresetIntervalOrdering();
+      renderStep3();
+    }
+
     function updateDamageRatioFromInput(input, side) {
       const raw = input.value.trim();
       let cleaned = sanitizeDecimalInput(raw);
@@ -895,22 +933,9 @@
       if (input.value !== cleaned) input.value = cleaned;
 
       const basicRatio = side === 'basic' ? cleaned : String(100 - value);
-      const skillRatio = side === 'skill' ? cleaned : String(100 - value);
       appState.current.basicRatio = basicRatio;
       appState.current.ratioIsUnknown = false;
-      [
-        ['input-basic-ratio', basicRatio],
-        ['management-basic-ratio', basicRatio],
-        ['input-skill-ratio', skillRatio],
-        ['management-skill-ratio', skillRatio],
-      ].forEach(([id, ratio]) => {
-        const ratioInput = document.getElementById(id);
-        if (ratioInput && ratioInput.value !== ratio) ratioInput.value = ratio;
-        ratioInput?.removeAttribute('aria-invalid');
-      });
-      document.getElementById('btn-ratio-unknown')?.classList.remove('active');
-      const unknownCheckbox = document.querySelector('[data-management-ratio-unknown]');
-      if (unknownCheckbox) unknownCheckbox.checked = false;
+      syncDamageRatioControls(input);
       saveCurrentState();
       updatePresetIntervalResults();
       renderStep3();
@@ -2171,6 +2196,11 @@
           </table>
         </div>
         <div class="preset-management-extra">
+          <div class="ratio-header">
+            <span class="field-label">기본 공격 : 스킬 딜 비중</span>
+            ${renderDamageRatioChoices(appState.sharedView)}
+          </div>
+          <div class="ratio-grid">
           <label class="preset-management-extra-field">
             <span>기본 공격 비중 (%)</span>
             <input
@@ -2193,10 +2223,7 @@
               ${appState.sharedView ? 'disabled' : ''}
             />
           </label>
-          <label class="preset-management-check">
-            <input type="checkbox" data-management-ratio-unknown ${appState.current.ratioIsUnknown ? 'checked' : ''} ${appState.sharedView ? 'disabled' : ''}>
-            기본 공격·스킬 비중 모름 (50:50 적용)
-          </label>
+          </div>
         </div>
       `;
       updatePresetIntervalOrdering();
@@ -2432,14 +2459,11 @@
       html += `</div>`;
 
       if (req.needRatio) {
-        const isUnknown = appState.current.ratioIsUnknown;
         html += `
           <div class="ratio-box">
             <div class="ratio-header">
               <span class="field-label">기본 공격 : 스킬 딜 비중</span>
-              <button type="button" id="btn-ratio-unknown" class="btn-ratio ${isUnknown ? 'active' : ''}">
-                모름 (50:50 적용)
-              </button>
+              ${renderDamageRatioChoices()}
             </div>
             <div class="ratio-grid">
               <div class="field-group">
@@ -5133,6 +5157,11 @@
     document.getElementById('btn-preset-management-close-x').addEventListener('click', closePresetManagementModal);
     presetManagementModal.addEventListener('click', async e => {
       if (e.target === presetManagementModal) closePresetManagementModal();
+      const ratioChoice = e.target.closest('[data-ratio-choice]');
+      if (ratioChoice && !appState.sharedView) {
+        selectDamageRatio(Number(ratioChoice.dataset.ratioChoice));
+        return;
+      }
       const tab = e.target.closest('[data-management-section]');
       if (e.target.closest('[data-management-preset-rename]') && !appState.sharedView) {
         presetManagementRenaming = true;
@@ -5394,7 +5423,7 @@
     }
 
     presetManagementModal.addEventListener('focusout', e => {
-      if (e.target.closest('[data-management-current-stat], [data-interval-stat]')) schedulePresetIntervalOrdering();
+      if (e.target.closest('[data-management-current-stat], [data-interval-stat], #management-basic-ratio, #management-skill-ratio')) schedulePresetIntervalOrdering();
     });
 
     presetManagementModal.addEventListener('change', e => {
@@ -5418,18 +5447,6 @@
           renderPresetManagementContent();
           bindPresetManagementScrollAreas();
         }
-        return;
-      }
-
-      const unknownRatioInput = e.target.closest('[data-management-ratio-unknown]');
-      if (unknownRatioInput) {
-        appState.current.ratioIsUnknown = unknownRatioInput.checked;
-        if (unknownRatioInput.checked) appState.current.basicRatio = '50';
-        saveCurrentState();
-        renderStep2(true);
-        renderStep3();
-        renderPresetManagementContent();
-        bindPresetManagementScrollAreas();
         return;
       }
 
@@ -5488,15 +5505,9 @@
       }
     });
 
-    // Step 2 '모름 (50:50 적용)' 버튼 클릭 이벤트
     document.getElementById('step2-container').addEventListener('click', e => {
-      if (e.target.closest('#btn-ratio-unknown')) {
-        appState.current.basicRatio = '50';
-        appState.current.ratioIsUnknown = true;
-        saveCurrentState();
-        renderStep2(true);
-        renderStep3();
-      }
+      const ratioChoice = e.target.closest('[data-ratio-choice]');
+      if (ratioChoice) selectDamageRatio(Number(ratioChoice.dataset.ratioChoice));
     });
 
     // Step 2 상단 프리셋 관리 바 이벤트 위임
@@ -6513,19 +6524,28 @@
     let enteredAboutFromApp = false;
     let pendingAboutScrollTarget = null;
     let activeSharedHash = '';
+    let lastSyncedRouteUrl = '';
+
+    function getRouteUrl(hash) {
+      return hash || window.location.pathname + window.location.search;
+    }
 
     function getCurrentTabHash() {
       if (appState.activeTab === 'C') return '#swap';
       if (appState.activeTab === 'D') return appState.tabD.mode === 'composite' ? '#conv-group' : '#conv-stat';
-      return appState.tabA.mode === 'composite' ? '#eff-group' : '#eff-stat';
+      return appState.tabA.mode === 'composite' ? '#eff-group' : '';
     }
 
     function updateTabHash() {
       if (appState.sharedView || location.hash.startsWith('#s=')) return;
-      history.replaceState(null, '', getCurrentTabHash());
+      const hash = getCurrentTabHash();
+      if (location.hash !== hash || (!hash && location.href.endsWith('#'))) {
+        history.pushState(null, '', getRouteUrl(hash));
+      }
     }
 
     function syncRouteView() {
+      lastSyncedRouteUrl = location.href;
       const main = document.querySelector('main.main-container');
       const about = document.getElementById('about-page-view');
       const wasAbout = document.body.classList.contains('about-view');
@@ -6545,7 +6565,8 @@
             document.getElementById('btn-return-to-my-data').classList.remove('hidden');
           } else {
             activeSharedHash = '';
-            history.replaceState(null, '', getCurrentTabHash());
+            history.replaceState(null, '', getRouteUrl(getCurrentTabHash()));
+            lastSyncedRouteUrl = location.href;
           }
         }
       } else if (hash === '#about') {
@@ -6580,6 +6601,7 @@
         main.classList.remove('hidden');
         floatingChipEl.classList.remove('hidden');
         const routes = {
+          '': ['A', 'individual'],
           '#eff-stat': ['A', 'individual'], '#eff-group': ['A', 'composite'],
           '#swap': ['C'], '#conv-stat': ['D', 'individual'], '#conv-group': ['D', 'composite'],
           '#eff': ['A', 'individual'], '#conv': ['D', 'individual'],
@@ -6589,7 +6611,10 @@
           appState.activeTab = route[0];
           if (route[0] === 'A') appState.tabA.mode = route[1];
           if (route[0] === 'D') appState.tabD.mode = route[1];
-          if (hash === '#eff' || hash === '#conv') history.replaceState(null, '', getCurrentTabHash());
+          if (hash === '#eff-stat' || hash === '#eff' || hash === '#conv' || (!hash && location.href.endsWith('#'))) {
+            history.replaceState(null, '', getRouteUrl(getCurrentTabHash()));
+            lastSyncedRouteUrl = location.href;
+          }
         }
       }
 
@@ -6635,10 +6660,13 @@
     }, { passive: true });
     document.getElementById('btn-about-calculator').addEventListener('click', () => openAboutPage());
     document.getElementById('btn-about-back').addEventListener('click', () => {
-      if (enteredAboutFromApp) {
+      if (!appState.sharedView && appState.activeTab === 'A' && appState.tabA.mode === 'individual') {
+        history.pushState(null, '', getRouteUrl(''));
+        syncRouteView();
+      } else if (enteredAboutFromApp) {
         history.back();
       } else {
-        history.replaceState(null, '', getCurrentTabHash());
+        history.replaceState(null, '', getRouteUrl(getCurrentTabHash()));
         syncRouteView();
       }
     });
@@ -6652,12 +6680,16 @@
       const tabButton = event.target.closest('[data-go-tab]');
       if (tabButton) {
         enteredAboutFromApp = false;
-        history.replaceState(null, '', tabButton.dataset.goTab);
+        const target = tabButton.dataset.goTab === '#eff-stat' ? '' : tabButton.dataset.goTab;
+        history.pushState(null, '', getRouteUrl(target));
         syncRouteView();
         window.scrollTo(0, 0);
       }
     });
-    window.addEventListener('hashchange', syncRouteView);
+    window.addEventListener('popstate', syncRouteView);
+    window.addEventListener('hashchange', () => {
+      if (location.href !== lastSyncedRouteUrl) syncRouteView();
+    });
 
     (function init() {
       document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = APP_VERSION; });
