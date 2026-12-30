@@ -5020,6 +5020,23 @@
       color: var(--accent);
     }
 
+    #about-page-view .about-section-card p,
+    #about-page-view .about-section-card li {
+      font-size: 15.5px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    #about-page-view .about-section-card .about-note {
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    #about-page-view .about-section-card h3 {
+      font-size: 18px;
+    }
+
     .about-figure {
       margin: 12px 0;
       text-align: center;
@@ -5032,15 +5049,27 @@
       height: auto;
       margin: 0 auto;
       border-radius: 12px;
-      border: 1px solid var(--border-main);
+      border: 1.5px solid #a69e92;
+      box-shadow: 0 1px 5px rgba(15, 23, 42, 0.1);
+    }
+
+    .dark .about-figure img {
+      border-color: #64748b;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
     }
 
     .about-figure figcaption {
-      margin-top: 6px;
+      max-width: 720px;
+      margin: 7px auto 0;
+      padding: 6px 4px 0;
+      border-top: 1px solid var(--border-subtle);
       font-size: 12.5px;
+      font-style: normal;
+      font-weight: 500;
       color: var(--text-secondary);
       line-height: 1.5;
       word-break: keep-all;
+      overflow-wrap: anywhere;
     }
 
     .about-page-content .about-section-card,
@@ -5063,6 +5092,12 @@
       border-top: 1px solid var(--border-subtle);
     }
 
+    #about-models > .about-model-note {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
     .about-page-content .about-section-card h3:not(:first-child) {
       margin-top: 16px;
     }
@@ -5070,13 +5105,13 @@
     .about-page-content .about-section-card h4 {
       margin-top: 14px;
       color: var(--text-primary);
-      font-size: 13px;
+      font-size: 16px;
     }
 
     .about-page-content .about-model-section h5 {
       margin-top: 10px;
       color: var(--text-primary);
-      font-size: 12px;
+      font-size: 14px;
     }
 
     .about-page-content [data-go-tab] {
@@ -5117,7 +5152,11 @@
       line-height: 1.5;
     }
 
-    @media (max-width: 639px) {
+    @media (max-width: 640px) {
+      #about-page-view .about-section-card p,
+      #about-page-view .about-section-card li { font-size: 15px; }
+      #about-page-view .about-section-card .about-note { font-size: 13px; }
+      #about-page-view .about-section-card h3 { font-size: 17px; }
       .about-section-nav-inner { padding: 4px 8px; }
       .about-section-nav button { padding: 7px 8px; font-size: 12px; }
     }
