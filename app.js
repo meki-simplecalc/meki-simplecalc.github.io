@@ -170,6 +170,7 @@
     let sharedViewSnapshot = null;
     let presetManagementReturnFocus = null;
     let presetManagementRenaming = false;
+    let presetManagementNameAccordionOpen = false;
     let activeExampleGuideTab = 'A';
     let pendingModeSliderTransition = null;
 
@@ -1991,6 +1992,24 @@
             <input id="management-preset-name" class="hc-input" type="text" maxlength="20" aria-label="프리셋 이름" value="${escapeHTML(getActivePreset().name)}">
             <button type="button" class="btn btn-sm" data-management-preset-name-save>적용</button>
             <button type="button" class="btn btn-sm" data-management-preset-name-cancel>취소</button>
+          </div>
+          <div class="preset-management-name-suggestions">
+            <button type="button" class="preset-accordion-trigger ${presetManagementNameAccordionOpen ? 'open' : ''}" data-management-preset-name-accordion aria-expanded="${presetManagementNameAccordionOpen}">
+              <span>추천 프리셋 명칭 선택</span>
+              <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+            </button>
+            <div class="accordion-panel-wrap ${presetManagementNameAccordionOpen ? 'open' : ''}" style="margin-top: 6px;">
+              <div class="accordion-panel ${presetManagementNameAccordionOpen ? 'open' : ''}">
+                <div class="accordion-panel-inner">
+                  ${PRESET_NAME_OPTIONS.map(option => `
+                    <button type="button" class="accordion-option preset-name-option ${getActivePreset().name === option ? 'selected' : ''}" data-management-preset-name-option="${escapeHTML(option)}">
+                      <span>${escapeHTML(option)}</span>
+                      ${getActivePreset().name === option ? '<span aria-hidden="true">✓</span>' : ''}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
           </div>
         ` : ''}
         <span class="preset-management-preset-hint">${appState.sharedView
@@ -5165,6 +5184,7 @@
       const tab = e.target.closest('[data-management-section]');
       if (e.target.closest('[data-management-preset-rename]') && !appState.sharedView) {
         presetManagementRenaming = true;
+        presetManagementNameAccordionOpen = false;
         renderPresetManagementSelector();
         const input = document.getElementById('management-preset-name');
         input.focus();
@@ -5173,6 +5193,7 @@
       }
       if (e.target.closest('[data-management-preset-name-cancel]')) {
         presetManagementRenaming = false;
+        presetManagementNameAccordionOpen = false;
         renderPresetManagementSelector();
         presetManagementModal.querySelector('[data-management-preset-rename]')?.focus();
         return;
@@ -5185,8 +5206,26 @@
           return;
         }
         presetManagementRenaming = false;
+        presetManagementNameAccordionOpen = false;
         renderPresetManagementSelector();
         presetManagementModal.querySelector('[data-management-preset-rename]')?.focus();
+        return;
+      }
+      if (e.target.closest('[data-management-preset-name-accordion]')) {
+        presetManagementNameAccordionOpen = !presetManagementNameAccordionOpen;
+        renderPresetManagementSelector();
+        presetManagementModal.querySelector('[data-management-preset-name-accordion]')?.focus();
+        return;
+      }
+      const suggestedName = e.target.closest('[data-management-preset-name-option]');
+      if (suggestedName && !appState.sharedView) {
+        const name = suggestedName.dataset.managementPresetNameOption;
+        if (renameActivePreset(name)) {
+          presetManagementRenaming = false;
+          presetManagementNameAccordionOpen = false;
+          renderPresetManagementSelector();
+          presetManagementModal.querySelector('[data-management-preset-rename]')?.focus();
+        }
         return;
       }
       if (e.target.closest('[data-management-preset-add]')) {
