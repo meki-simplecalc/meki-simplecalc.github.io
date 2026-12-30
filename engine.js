@@ -2,8 +2,8 @@
   'use strict';
 
     const STATS = [
-      { id: 'atkFlat',      name: '공격력+',              unit: '',  isFlat: true  },
-      { id: 'mainStatFlat', name: '주스탯+',              unit: '',  isFlat: true  },
+      { id: 'atkFlat',      name: '공격력 +',              unit: '',  isFlat: true  },
+      { id: 'mainStatFlat', name: '주스탯 +',              unit: '',  isFlat: true  },
       { id: 'mainStatPct',  name: '주스탯 %',             unit: '%', isFlat: false },
       { id: 'atkSpeed',     name: '공격 속도 %',          unit: '%', isFlat: false },
       { id: 'critRate',     name: '크리티컬 확률 %',       unit: '%', isFlat: false },
@@ -18,8 +18,8 @@
       { id: 'minDmg',       name: '최소 데미지 배율 %',   unit: '%', isFlat: false },
       { id: 'maxDmg',       name: '최대 데미지 배율 %',   unit: '%', isFlat: false },
       { id: 'skill4thLevel', name: '4차 스킬 레벨', unit: '', isFlat: true },
-      { id: 'mainStatPerLevel', name: '1레벨당 주스탯+', unit: '', isFlat: true, isUniquePotential: true, baseStat: 'mainStatFlat' },
-      { id: 'mainStatPctPer4Levels', name: '4레벨당 주스탯%', unit: '%', isFlat: false, isUniquePotential: true, baseStat: 'mainStatPct' },
+      { id: 'mainStatPerLevel', name: '1레벨당 주스탯 +', unit: '', isFlat: true, isUniquePotential: true, baseStat: 'mainStatFlat' },
+      { id: 'mainStatPctPer4Levels', name: '4레벨당 주스탯 %', unit: '%', isFlat: false, isUniquePotential: true, baseStat: 'mainStatPct' },
       { id: 'allSkillLevel', name: '모든 스킬 레벨', unit: '', isFlat: true, isUniquePotential: true },
       { id: 'finalDmg',     name: '최종 데미지 %',        unit: '%', isFlat: false },
     ];
@@ -27,8 +27,8 @@
     const STAT_MAP = Object.fromEntries(STATS.map(s => [s.id, s]));
 
     const CURRENT_FIELD_META = {
-      atkFlat:        { label: '현재 공격력+',              unit: '',  isFlat: true,  placeholder: '' },
-      mainStatFlat:   { label: '현재 주스탯+',              unit: '',  isFlat: true,  placeholder: '' },
+      atkFlat:        { label: '현재 공격력 +',              unit: '',  isFlat: true,  placeholder: '' },
+      mainStatFlat:   { label: '현재 주스탯 +',              unit: '',  isFlat: true,  placeholder: '' },
       mainStatPct:    { label: '현재 주스탯 %',             unit: '%', isFlat: false, placeholder: '' },
       atkSpeed:       { label: '현재 공격 속도 %',          unit: '%', isFlat: false, placeholder: '0 ~ 149.99' },
       critRate:       { label: '현재 크리티컬 확률 %',       unit: '%', isFlat: false, placeholder: '' },
@@ -812,7 +812,7 @@
         }
       }
 
-      // 7) 공격력+ / 주스탯+ / 주스탯 %
+      // 7) 공격력 + / 주스탯 + / 주스탯 %
       const hasAtk = hasStat('atkFlat');
       const hasMainFlat = hasStat('mainStatFlat');
       const hasMainPct = hasStat('mainStatPct');
@@ -825,23 +825,23 @@
         if (!hasMainFlat && !hasMainPct) {
           const currAtkPlus = requireCur('atkFlat');
           if (!Number.isNaN(currAtkPlus)) {
-            if (currAtkPlus <= 0) return { status: 'error', message: '현재 공격력+는 0보다 커야 합니다.' };
+            if (currAtkPlus <= 0) return { status: 'error', message: '현재 공격력 +는 0보다 커야 합니다.' };
             const atk1 = currAtkPlus + netAtkPlus;
-            if (atk1 <= 0) return { status: 'error', message: '변경 후 공격력+가 0 이하입니다.' };
+            if (atk1 <= 0) return { status: 'error', message: '변경 후 공격력 +가 0 이하입니다.' };
             const mult = atk1 / currAtkPlus;
             totalMult *= mult;
-            steps.push(`공격력+: ${fmtNum(atk1)} ÷ ${fmtNum(currAtkPlus)} = ×${mult.toFixed(5)} (${formatPercent((mult - 1) * 100)})`);
+            steps.push(`공격력 +: ${fmtNum(atk1)} ÷ ${fmtNum(currAtkPlus)} = ×${mult.toFixed(5)} (${formatPercent((mult - 1) * 100)})`);
           }
         } else {
           const currAtkPlus = requireCur('atkFlat');
           const currStatPlus = requireCur('mainStatFlat');
           const currStatPct = requireCur('mainStatPct');
           if (!Number.isNaN(currAtkPlus) && !Number.isNaN(currStatPlus) && !Number.isNaN(currStatPct)) {
-            if (currAtkPlus <= 0) return { status: 'error', message: '현재 공격력+는 0보다 커야 합니다.' };
-            if (currStatPlus < 0) return { status: 'error', message: '현재 주스탯+는 0 이상이어야 합니다.' };
+            if (currAtkPlus <= 0) return { status: 'error', message: '현재 공격력 +는 0보다 커야 합니다.' };
+            if (currStatPlus < 0) return { status: 'error', message: '현재 주스탯 +는 0 이상이어야 합니다.' };
             const nextStatPlus = currStatPlus + netStatPlus;
             const nextStatPct = currStatPct + netStatPct;
-            if (nextStatPlus < 0) return { status: 'error', message: '변경 후 주스탯+가 0 미만입니다.' };
+            if (nextStatPlus < 0) return { status: 'error', message: '변경 후 주스탯 +가 0 미만입니다.' };
 
             const S0 = currStatPlus * (1 + currStatPct / 100);
             const S1 = nextStatPlus * (1 + nextStatPct / 100);
@@ -859,7 +859,7 @@
             } else if (AtkAfterAtk > 0) {
               const atkMult = AtkAfterAtk / currAtkPlus;
               totalMult *= atkMult;
-              steps.push(`공격력+: ${fmtNum(AtkAfterAtk)} ÷ ${fmtNum(currAtkPlus)} = ×${atkMult.toFixed(5)} (${formatPercent((atkMult - 1) * 100)})`);
+              steps.push(`공격력 +: ${fmtNum(AtkAfterAtk)} ÷ ${fmtNum(currAtkPlus)} = ×${atkMult.toFixed(5)} (${formatPercent((atkMult - 1) * 100)})`);
 
               if (Math.abs(S1 - S0) > 1e-12) {
                 const statRawMult = ((10000 + S1) * Atk1) / ((10000 + S0) * AtkAfterAtk);
@@ -868,7 +868,7 @@
                 steps.push(`주스탯/공격력 연동 (주스탯 근사 가중치 ×${MAIN_STAT_APPROX_WEIGHT}): 1 + (((10,000 + ${fmtNum(S1)}) × ${fmtNum(Atk1)}) ÷ ((10,000 + ${fmtNum(S0)}) × ${fmtNum(AtkAfterAtk)}) - 1) × ${MAIN_STAT_APPROX_WEIGHT} = ×${statMult.toFixed(5)} (${formatPercent((statMult - 1) * 100)})`);
               }
             } else {
-              return { status: 'error', message: '변경 후 공격력+가 0 이하입니다.' };
+              return { status: 'error', message: '변경 후 공격력 +가 0 이하입니다.' };
             }
           }
         }
@@ -1192,7 +1192,7 @@
         const mainPct = parseNum(cur.mainStatPct);
         const atkFlat = parseNum(cur.atkFlat);
         if (![mainFlat, mainPct, atkFlat].every(Number.isFinite)) {
-          return { status: 'missing', message: '주스탯 연동 계산에 현재 주스탯+, 현재 주스탯 %, 현재 공격력+ 수치가 모두 필요합니다.' };
+          return { status: 'missing', message: '주스탯 연동 계산에 현재 주스탯 +, 현재 주스탯 %, 현재 공격력 + 수치가 모두 필요합니다.' };
         }
         const afterFlat = mainFlat + (delta.mainStatFlat || 0);
         const afterPct = mainPct + (delta.mainStatPct || 0);
@@ -1535,7 +1535,7 @@
       if (statId === 'atkFlat') {
         const currAtk = parseNum(cur.atkFlat);
         if (Number.isNaN(currAtk)) return { status: 'missing', label, missing: [CURRENT_FIELD_META.atkFlat.label] };
-        if (currAtk <= 0) return { status: 'error', label, reason: '현재 공격력+는 0보다 커야 합니다.' };
+        if (currAtk <= 0) return { status: 'error', label, reason: '현재 공격력 +는 0보다 커야 합니다.' };
         return { status: 'ok', label, value: targetRate * currAtk, unit: '' };
       }
 
@@ -1549,7 +1549,7 @@
         if (Number.isNaN(currStatPct)) missing.push(CURRENT_FIELD_META.mainStatPct.label);
         if (missing.length > 0) return { status: 'missing', label, missing };
         if (currAtk <= 0 || currStatFlat < 0 || 1 + currStatPct / 100 <= 0) {
-          return { status: 'error', label, reason: '현재 공격력+/주스탯 수치가 올바르지 않습니다.' };
+          return { status: 'error', label, reason: '현재 공격력 +/주스탯 수치가 올바르지 않습니다.' };
         }
 
         const S0 = currStatFlat * (1 + currStatPct / 100);
@@ -1562,7 +1562,7 @@
           return { status: 'ok', label, value: x / (1 + currStatPct / 100), unit: '' };
         }
         if (currStatFlat <= 0) {
-          return { status: 'unavail', label, reason: '현재 주스탯+가 0이어서 상승 불가' };
+          return { status: 'unavail', label, reason: '현재 주스탯 +가 0이어서 상승 불가' };
         }
         return { status: 'ok', label, value: (100 * x) / currStatFlat, unit: '%' };
       }
