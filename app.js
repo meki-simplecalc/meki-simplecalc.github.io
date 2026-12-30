@@ -985,15 +985,6 @@
       const { splitMode = false } = options;
       const warnings = [];
 
-      if (activeIds.has('atkSpeed')) {
-        warnings.push('공격 속도 근사 가중치(×0.8) 적용: 공격 속도는 수치만으로 정확한 계산이 불가능합니다. mapleidleindex v5.0 계산기와 다양한 프리셋을 비교·산출한 근사 가중치(0.8)를 적용한 계산 결과입니다.<br />(정확한 계산은 <a href="https://mapleidleindex.com/calcv5/" target="_blank" rel="noopener noreferrer">https://mapleidleindex.com/calcv5/</a> 등 정밀 계산기 활용)');
-      }
-
-        if (activeIds.has('mainStatFlat') || activeIds.has('mainStatPct') ||
-          activeIds.has('mainStatPerLevel') || activeIds.has('mainStatPctPer4Levels')) {
-        warnings.push('입력 편의성을 위해 부스탯 등의 입력 요구 대신, mapleidleindex v5.0 계산기와 다양한 프리셋을 비교·산출한 근사 가중치(0.975)를 적용한 계산 결과입니다.<br />(정확한 계산은 <a href="https://mapleidleindex.com/calcv5/" target="_blank" rel="noopener noreferrer">https://mapleidleindex.com/calcv5/</a> 등 정밀 계산기 활용)');
-      }
-
       if ((activeIds.has('basicDmg') || activeIds.has('skillDmg')) && appState.current.ratioIsUnknown) {
         warnings.push('기본 공격 : 스킬 딜 비중을 임의(50% : 50%)로 적용하여 실제 세팅과 차이가 있을 수 있습니다.');
       }
@@ -1019,8 +1010,6 @@
 
     function getWarningShortLabel(msg) {
       const s = String(msg || '');
-      if (s.includes('공격 속도 근사 가중치')) return '공속 가중치';
-      if (s.includes('근사 가중치(0.975)') || s.includes('부스탯')) return '주스탯 가중치';
       if (s.includes('순환의 고리') && s.includes('경계 전환')) return '순환의 고리 전환';
       if (s.includes('크리티컬 확률') || s.includes('크리티컬 데미지')) return '크확 구간';
       if (s.includes('최소 데미지 배율') || s.includes('최소 배율')) return '최소·최대 배율';
@@ -1110,6 +1099,35 @@
       `;
     }
 
+    function renderFormulaStepHTML(step) {
+      const template = document.createElement('template');
+      template.innerHTML = step;
+      const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+      const helpTargets = [
+        { label: '스킬 레벨 M9 근사', target: 'about-skill-level-model', description: '스킬 레벨 근사 계산 안내 보기' },
+        { label: '공격속도 근사 가중치 ×0.8', target: 'about-approx-weights', description: '공격 속도 근사 가중치 안내 보기' },
+        { label: '주스탯 근사 가중치 ×0.975', target: 'about-approx-weights', description: '주스탯 근사 가중치 안내 보기' },
+      ];
+      let textNode;
+      while ((textNode = walker.nextNode())) {
+        for (const help of helpTargets) {
+          const index = textNode.data.indexOf(help.label);
+          if (index < 0) continue;
+          const remainder = textNode.splitText(index + help.label.length);
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'step-help-btn';
+          button.dataset.aboutTarget = help.target;
+          button.setAttribute('aria-label', help.description);
+          button.title = help.description;
+          button.textContent = '?';
+          remainder.parentNode.insertBefore(button, remainder);
+          break;
+        }
+      }
+      return template.innerHTML;
+    }
+
     function renderFormulaAccordionHTML(sections) {
       const validSections = sections.filter(s => s.steps && s.steps.length > 0);
       if (!validSections.length) return '';
@@ -1128,7 +1146,7 @@
                 <div>
                   ${sec.title ? `<div class="formula-sec-title">${sec.title}</div>` : ''}
                   <ul class="formula-list">
-                    ${sec.steps.map(st => `<li>${st}</li>`).join('')}
+                    ${sec.steps.map(st => `<li>${renderFormulaStepHTML(st)}</li>`).join('')}
                   </ul>
                 </div>
               `).join('')}
@@ -2221,16 +2239,7 @@
               />
               ${meta.unit ? `<span class="input-unit">${meta.unit}</span>` : ''}
             </div>
-            ${key === 'atkFlat' ? `
-              <p class="field-warn-help">
-                ※ <span class="badge-i">i</span> 누르기 전 <strong>총 공격력</strong>이 아니라, <span class="badge-i">i</span> 내부의 <strong>'+' 값</strong>을 입력하세요.
-              </p>
-            ` : ''}
-            ${key === 'mainStatFlat' ? `
-              <p class="field-warn-help">
-                ※ <span class="badge-i">i</span> 누르기 전 <strong>총 주스탯</strong>이 아니라, <span class="badge-i">i</span> 내부의 <strong>'+' 값</strong>을 입력하세요.
-              </p>
-            ` : ''}
+            ${key === 'atkFlat' || key === 'mainStatFlat' ? `<p class="field-warn-help"><span class="badge-i" aria-hidden="true">i</span> 버튼 클릭 후 '<strong>+</strong>' 값 입력</p>` : ''}
             ${key === 'monsterDefense' ? `
               <p class="field-help">
                 몬스터 방어력을 모르신다면
@@ -5537,6 +5546,11 @@
     });
 
     document.getElementById('step3-container').addEventListener('click', e => {
+      const aboutButton = e.target.closest('[data-about-target]');
+      if (aboutButton) {
+        openAboutPage(aboutButton.dataset.aboutTarget);
+        return;
+      }
       if (e.target.closest('#btn-open-swap-apply')) {
         openSwapApplyModal();
         return;
@@ -6215,6 +6229,7 @@
     ========================================================================= */
     let lastCalcScrollY = 0;
     let enteredAboutFromApp = false;
+    let pendingAboutScrollTarget = null;
     let activeSharedHash = '';
 
     function getCurrentTabHash() {
@@ -6264,7 +6279,15 @@
         floatingChipEl.classList.add('hidden');
         about.classList.remove('hidden');
         updateHeaderHeightVar();
-        window.scrollTo(0, 0);
+        const target = pendingAboutScrollTarget;
+        pendingAboutScrollTarget = null;
+        if (target) {
+          requestAnimationFrame(() => {
+            if (location.hash === '#about') document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        } else {
+          window.scrollTo(0, 0);
+        }
         return;
       } else {
         if (appState.sharedView) restoreLocalViewSnapshot(false);
@@ -6295,11 +6318,13 @@
       }
     }
 
-    document.getElementById('btn-about-calculator').addEventListener('click', () => {
+    function openAboutPage(target = null) {
       lastCalcScrollY = window.scrollY;
       enteredAboutFromApp = true;
+      pendingAboutScrollTarget = target;
       location.hash = '#about';
-    });
+    }
+    document.getElementById('btn-about-calculator').addEventListener('click', () => openAboutPage());
     document.getElementById('btn-about-back').addEventListener('click', () => {
       if (enteredAboutFromApp) {
         history.back();
@@ -6325,7 +6350,7 @@
     window.addEventListener('hashchange', syncRouteView);
 
     (function init() {
-      let savedTheme = 'dark';
+      let savedTheme = 'light';
       let savedBannerCollapsed = true;
       try {
         const t = localStorage.getItem(STORAGE_KEY_THEME);

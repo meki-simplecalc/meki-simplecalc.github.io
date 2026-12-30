@@ -3,10 +3,12 @@
        1. 고대비 라이트 / 다크 테마 변수 (순수 커스텀 CSS)
     ========================================================================= */
     :root {
-      --bg-page: #f8fafc;
+      --bg-page: #f6f4f0;
       --bg-card: #ffffff;
       --bg-sub: #f1f5f9;
-      --bg-input: #ffffff;
+      --bg-input: #faf9f6;
+      --border-input: #e5e0d8;
+      --field-help-amber: #8a4b10;
       --bg-hover: #f1f5f9;
       --bg-tab-bar: #e2e8f0;
       --bg-tab-active: #ffffff;
@@ -39,7 +41,9 @@
       --bg-page: #0b1120;
       --bg-card: #141d2e;
       --bg-sub: #0f172a;
-      --bg-input: #0f172a;
+      --bg-input: #0b1322;
+      --border-input: #64748b;
+      --field-help-amber: #d7b16b;
       --bg-hover: #1e293b;
       --bg-tab-bar: #1e293b;
       --bg-tab-active: #0f172a;
@@ -1084,7 +1088,7 @@
       border-radius: 12px;
       background-color: var(--bg-input);
       color: var(--text-primary);
-      border: 1.5px solid var(--border-main);
+      border: 1.5px solid var(--border-input);
       font-size: 15.5px;
       font-weight: 600;
       text-align: right;
@@ -1300,9 +1304,6 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
 
-      .field-warn-help {
-        min-height: 5.2em;
-      }
     }
 
     .field-group {
@@ -1325,19 +1326,19 @@
     }
 
     .field-warn-help {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
-      color: var(--warn-text);
-      background-color: var(--warn-bg);
-      border: 1px solid var(--warn-border);
-      border-radius: 8px;
-      padding: 5px 9px;
-      line-height: 1.5;
+      color: var(--field-help-amber);
+      line-height: 1.35;
+    }
+
+    .field-warn-help .badge-i {
+      margin-left: 0;
     }
 
     .field-warn-help strong {
       color: var(--loss-text);
-      font-weight: 800;
+      font-weight: 700;
     }
 
     .ratio-box {
@@ -1558,7 +1559,7 @@
       border-radius: 10px;
       background-color: var(--bg-input);
       color: var(--text-primary);
-      border: 1.5px solid var(--border-main);
+      border: 1.5px solid var(--border-input);
       font-size: 14px;
       font-weight: 600;
     }
@@ -1917,9 +1918,9 @@
     .relic-star-input {
       width: 20px;
       padding: 1px 0;
-      border: none;
+      border: 1px solid var(--border-input);
       border-radius: 5px;
-      background: transparent;
+      background: var(--bg-input);
       color: inherit;
       font-size: 12.5px;
       font-weight: 800;
@@ -2128,6 +2129,16 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .rank-item.rank-first .rank-name {
+      font-size: 16.5px;
+    }
+
+    @media (max-width: 639px) {
+      .rank-item.rank-first .rank-name {
+        font-size: 15.75px;
+      }
     }
 
     .rank-val {
@@ -2648,6 +2659,34 @@
       gap: 4px;
       color: var(--text-secondary);
       font-size: 13.5px;
+    }
+
+    .step-help-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      margin: 0 4px;
+      padding: 0;
+      border: 1px solid var(--accent);
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      vertical-align: middle;
+      cursor: pointer;
+    }
+
+    .step-help-btn:hover,
+    .step-help-btn:focus-visible {
+      background: var(--accent);
+      color: var(--bg-card);
+      outline: 2px solid var(--ring-focus);
+      outline-offset: 2px;
     }
 
     /* =========================================================================
@@ -3387,9 +3426,9 @@
       width: min(220px, 42%);
       min-width: 90px;
       padding: 5px 9px;
-      border: 1px solid var(--accent-border);
+      border: 1px solid var(--border-input);
       border-radius: 9999px;
-      background: var(--accent-soft);
+      background: var(--bg-input);
       color: var(--accent-text);
       font: inherit;
       font-size: 12.5px;
@@ -4685,7 +4724,7 @@
       padding: 14px 15px;
       border: 1px solid var(--border-main);
       border-radius: 13px;
-      background: var(--bg-sub);
+      background: var(--bg-card);
     }
 
     .about-section-card:first-child {
@@ -4868,6 +4907,9 @@
     }
 
     .about-section-nav button {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       flex: 0 0 auto;
       padding: 8px 10px;
       border: 0;
@@ -4898,13 +4940,40 @@
       font-size: 22px;
     }
 
-    .about-page-content .about-section-card {
+    .about-page-content .about-section-card,
+    .about-page-content .about-model-section {
       scroll-margin-top: calc(var(--header-h, 60px) + 60px);
+    }
+
+    .about-page-content .about-section-card {
       border-radius: 8px;
+    }
+
+    .about-page-content h3 .tab-icon {
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .about-model-section + .about-model-section {
+      margin-top: 16px;
+      padding-top: 2px;
+      border-top: 1px solid var(--border-subtle);
     }
 
     .about-page-content .about-section-card h3:not(:first-child) {
       margin-top: 16px;
+    }
+
+    .about-page-content .about-section-card h4 {
+      margin-top: 14px;
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+
+    .about-page-content .about-model-section h5 {
+      margin-top: 10px;
+      color: var(--text-primary);
+      font-size: 12px;
     }
 
     .about-page-content [data-go-tab] {
@@ -4952,9 +5021,9 @@
 
     /* Step 4 visual polish */
     :root {
-      --bg-page: #f1f5f9;
-      --border-main: #d3dce8;
-      --border-subtle: #e7edf4;
+      --bg-page: #f6f4f0;
+      --border-main: #c9c2b8;
+      --border-subtle: #d8d1c7;
       --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.055);
     }
 
@@ -5060,12 +5129,12 @@
     }
 
     .hc-input:not([type="checkbox"]):not([type="radio"]) {
-      background-color: var(--bg-sub);
+      background-color: var(--bg-input);
     }
 
     .hc-input:focus,
     .hc-input:focus-visible {
-      background-color: var(--bg-card);
+      background-color: var(--bg-input);
     }
 
     .hero-box {
