@@ -1200,7 +1200,7 @@
       template.innerHTML = step;
       const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
       const helpTargets = [
-        { label: '스킬 레벨 M9 근사', target: 'about-skill-level-model', description: '스킬 레벨 근사 계산 안내 보기' },
+        { label: '스킬 레벨 M10 근사', target: 'about-skill-level-model', description: '스킬 레벨 근사 계산 안내 보기' },
         { label: '공격속도 근사 가중치 ×0.8', target: 'about-approx-weights', description: '공격 속도 근사 가중치 안내 보기' },
         { label: '주스탯 근사 가중치 ×0.975', target: 'about-approx-weights', description: '주스탯 근사 가중치 안내 보기' },
       ];
