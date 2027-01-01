@@ -5235,6 +5235,20 @@
 
     let currentGuideSlides = [];
     let currentGuideSlideIndex = 0;
+    // Image 참조를 보관해야 Safari에서 GC로 요청이 취소되지 않음
+    const preloadedGuideImages = new Map();
+
+    function preloadGuideImages(slides, priorityIndex = 0) {
+      if (slides.length === 0) return;
+      for (let offset = 1; offset <= slides.length; offset++) {
+        const url = slides[(priorityIndex + offset) % slides.length].image;
+        if (preloadedGuideImages.has(url)) continue;
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+        preloadedGuideImages.set(url, img);
+      }
+    }
 
     function renderGuideUIChips(text) {
       const div = document.createElement('div');
@@ -5261,6 +5275,9 @@
       
       guideStepBody.innerHTML = '';
       guideStepBody.appendChild(renderGuideUIChips(slide.body));
+      const existingFallback = guideImage.parentElement.querySelector('.guide-image-fallback');
+      if (existingFallback) existingFallback.remove();
+      guideImage.style.display = '';
       guideImage.src = slide.image;
       guideImage.alt = slide.title;
       guideImage.onerror = function() {
@@ -5321,6 +5338,7 @@
       currentGuideSlides = slides;
       currentGuideSlideIndex = Math.max(0, Math.min(startIndex, slides.length - 1));
       renderGuideSlide();
+      preloadGuideImages(currentGuideSlides, currentGuideSlideIndex);
       guideModal.classList.add('open');
     }
 
@@ -5425,6 +5443,7 @@
         }
         
         renderGuideSlide();
+        preloadGuideImages(currentGuideSlides, currentGuideSlideIndex);
         guideModal.classList.add('open');
       }
     }
@@ -7208,6 +7227,7 @@
         main.classList.add('hidden');
         floatingChipEl.classList.add('hidden');
         about.classList.remove('hidden');
+        preloadGuideImages(GUIDE_SLIDES.filter(s => s.id.startsWith('a-single')), 0);
         updateHeaderHeightVar();
         const target = pendingAboutScrollTarget;
         pendingAboutScrollTarget = null;
