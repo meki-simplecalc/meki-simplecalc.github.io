@@ -73,6 +73,177 @@
       },
     ];
 
+    const GUIDE_SLIDES = [
+      // A탭 · 단일 스탯 (3p)
+      {
+        id: 'a-single-step1',
+        tab: 'A',
+        variant: 'single',
+        step: 1,
+        title: 'Step 1. 계산할 스탯 입력',
+        body: '효율을 확인하고 싶은 스탯과 증가 수치를 입력합니다.\n처음부터 다시 입력하고 싶을 때는 우상단 *입력 초기화* 버튼을 눌러 주세요.',
+        image: 'images/guide/a-single-step1.png',
+      },
+      {
+        id: 'a-single-step2',
+        tab: 'A',
+        variant: 'single',
+        step: 2,
+        title: 'Step 2. 현재 스탯·유물 입력',
+        body: '선택한 스탯 계산에 꼭 필요한 현재 스탯과 유물에 대해서만 입력 창이 표시됩니다. 현재 스탯, 장착 유물 및 각성을 확인하여 입력해 주세요. 입력한 값은 프리셋에 자동 저장되어 추후 중복 입력할 필요가 없습니다.',
+        image: 'images/guide/a-single-step2.png',
+      },
+      {
+        id: 'a-single-step3',
+        tab: 'A',
+        variant: 'single',
+        step: 3,
+        title: 'Step 3. 최종 DPS 상승률 확인',
+        body: '최종 DPS 상승률 계산 결과를 확인하세요. 상단 버튼으로 결과를 텍스트·링크·이미지로 간편하게 공유해 보세요.',
+        image: 'images/guide/a-single-step3.png',
+      },
+      // A탭 · 여러 스탯 비교 (3p)
+      {
+        id: 'a-multi-step1',
+        tab: 'A',
+        variant: 'multi',
+        step: 1,
+        title: 'Step 1. 비교할 여러 스탯 추가',
+        body: '*+ 스탯 추가*를 눌러 비교할 스탯들(예: 어빌리티, 잠재 능력 등)을 나란히 입력합니다.\n처음부터 다시 입력하고 싶을 때는 우상단 *입력 초기화* 버튼을 눌러 주세요.',
+        image: 'images/guide/a-multi-step1.png',
+      },
+      {
+        id: 'a-multi-step2',
+        tab: 'A',
+        variant: 'multi',
+        step: 2,
+        title: 'Step 2. 필요 스탯과 관련 유물 설정',
+        body: '추가한 스탯들의 계산에 필요한 현재 스탯과 유물 입력 창이 표시됩니다. 현재 스탯, 장착 유물 및 각성을 확인하여 입력해 주세요.',
+        image: 'images/guide/a-multi-step2.png',
+      },
+      {
+        id: 'a-multi-step3',
+        tab: 'A',
+        variant: 'multi',
+        step: 3,
+        title: 'Step 3. 효율 순위 한눈에 비교',
+        body: '최종 DPS 상승률이 높은 순서대로 자동 정렬됩니다. 계산 과정에 유물 효과가 포함된 항목은 결과 옆에 유물 아이콘을 함께 표시합니다.',
+        image: 'images/guide/a-multi-step3.png',
+      },
+      // A탭 · 종합 옵션 (3p)
+      {
+        id: 'a-combo-step1',
+        tab: 'A',
+        variant: 'combo',
+        step: 1,
+        title: 'Step 1. 묶음 옵션(잠재·장비) 입력',
+        body: '*종합 옵션*을 선택하고 포함된 스탯들을 *+ 스탯 추가*로 묶어 입력합니다. 옵션의 이름도 변경할 수 있습니다.\n처음부터 다시 입력하고 싶을 때는 우상단 *입력 초기화* 버튼을 눌러 주세요.',
+        image: 'images/guide/a-combo-step1.png',
+      },
+      {
+        id: 'a-combo-step2',
+        tab: 'A',
+        variant: 'combo',
+        step: 2,
+        title: 'Step 2. 레벨·현재 스탯 입력',
+        body: '묶음 옵션 전체의 합산 효율을 계산하기 위해, 현재 스탯, 장착 유물 및 각성을 확인하여 입력해 주세요.',
+        image: 'images/guide/a-combo-step2.png',
+      },
+      {
+        id: 'a-combo-step3',
+        tab: 'A',
+        variant: 'combo',
+        step: 3,
+        title: 'Step 3. 종합 옵션 합산 효율 확인',
+        body: '여러 스탯이 동시에 적용됐을 때의 총 DPS 상승률을 한눈에 보여줍니다. *+ 옵션 추가*로 다른 잠재나 장비 후보를 추가해 순위를 비교할 수도 있습니다.',
+        image: 'images/guide/a-combo-step3.png',
+      },
+      // C탭 · 옵션 교체 (3p)
+      {
+        id: 'c-replace-step1',
+        tab: 'C',
+        variant: 'replace',
+        step: 1,
+        title: 'Step 1. 빠질 옵션과 추가될 옵션 입력',
+        body: '왼쪽(빨간 박스)에 현재 빠질 옵션을, 오른쪽(초록 박스)에 새로 들어올 옵션을 입력합니다. 여러 줄 교체도 한 번에 비교할 수 있습니다.\n처음부터 다시 입력하고 싶을 때는 우상단 *입력 초기화* 버튼을 눌러 주세요.',
+        image: 'images/guide/c-replace-step1.png',
+      },
+      {
+        id: 'c-replace-step2',
+        tab: 'C',
+        variant: 'replace',
+        step: 2,
+        title: 'Step 2. 레벨·현재 스탯 입력',
+        body: '교체 후 DPS 변동 계산에 필요한 현재 스탯·유물 입력 창만 표시됩니다. 현재 스탯, 장착 유물 및 각성을 확인하여 입력해 주세요.',
+        image: 'images/guide/c-replace-step2.png',
+      },
+      {
+        id: 'c-replace-step3',
+        tab: 'C',
+        variant: 'replace',
+        step: 3,
+        title: 'Step 3. 교체 후 DPS 변동 확인 및 즉시 반영',
+        body: '옵션 교체 시 최종 DPS가 얼마나 오르거나 내리는지 바로 확인할 수 있습니다. 실제로 교체를 결정했다면 우하단 *교체 후 수치 프리셋에 적용* 버튼으로 내 프리셋에 원클릭 반영해 보세요.\n상단 버튼으로 결과를 텍스트·링크·이미지로 공유해 보세요.',
+        image: 'images/guide/c-replace-step3.png',
+      },
+      // D탭 · 개별 스탯 환산 (3p)
+      {
+        id: 'd-single-step1',
+        tab: 'D',
+        variant: 'single',
+        step: 1,
+        title: 'Step 1. 기준 스탯과 환산 대상 선택',
+        body: '왼쪽에 기준이 될 스탯과 수치를, 오른쪽에 환산 대상 스탯을 선택합니다. 좌우 여러 개 스탯들을 선택하여 각 조합을 독립적으로 환산할 수도 있습니다.\n처음부터 다시 입력하고 싶을 때는 우상단 *입력 초기화* 버튼을 눌러 주세요.',
+        image: 'images/guide/d-single-step1.png',
+      },
+      {
+        id: 'd-single-step2',
+        tab: 'D',
+        variant: 'single',
+        step: 2,
+        title: 'Step 2. 현재 스탯 입력',
+        body: '옵션 환산에 필요한 현재 스탯·유물 입력 창만 표시됩니다. 현재 스탯, 장착 유물 및 각성을 확인하여 입력해 주세요.',
+        image: 'images/guide/d-single-step2.png',
+      },
+      {
+        id: 'd-single-step3',
+        tab: 'D',
+        variant: 'single',
+        step: 3,
+        title: 'Step 3. 동일 효율 수치로 환산 결과 확인',
+        body: '기준 스탯과 동일한 효율을 내기 위해 환산 대상 스탯이 얼마나 필요한지 표시하여, 서로 다른 스탯의 가치를 직관적으로 비교할 수 있습니다.\n상단 버튼으로 결과를 텍스트·링크·이미지로 공유해 보세요.',
+        image: 'images/guide/d-single-step3.png',
+      },
+      // D탭 · 종합 옵션 환산 (3p)
+      {
+        id: 'd-combo-step1',
+        tab: 'D',
+        variant: 'combo',
+        step: 1,
+        title: 'Step 1. 평가할 옵션과 기준 옵션 입력',
+        body: '*종합 옵션*을 선택해 왼쪽(파란 박스)에 가치를 평가할 묶음 옵션을, 오른쪽(초록 박스)에 기준이 될 묶음 옵션을 입력합니다.\n처음부터 다시 입력하고 싶을 때는 우상단 *입력 초기화* 버튼을 눌러 주세요.',
+        image: 'images/guide/d-combo-step1.png',
+      },
+      {
+        id: 'd-combo-step2',
+        tab: 'D',
+        variant: 'combo',
+        step: 2,
+        title: 'Step 2. 현재 스탯 입력',
+        body: '현재 스탯, 장착 유물 및 각성을 확인하여 입력해 주세요. 현재 캐릭터 스탯을 기준으로 두 묶음 옵션의 효율을 각각 산출하여 환산합니다.',
+        image: 'images/guide/d-combo-step2.png',
+      },
+      {
+        id: 'd-combo-step3',
+        tab: 'D',
+        variant: 'combo',
+        step: 3,
+        title: 'Step 3. 기준 옵션 대비 배수 확인',
+        body: '평가 옵션이 기준 옵션의 몇 배 가치인지와 각각의 DPS 상승률을 함께 보여줍니다.\n상단 버튼으로 결과를 텍스트·링크·이미지로 공유해 보세요.',
+        image: 'images/guide/d-combo-step3.png',
+      },
+    ];
+
     let rowIdSeq = 1;
     let optionIdSeq = 2;
     function createRow(statId = '', value = '') {
@@ -1362,9 +1533,8 @@
       el.innerHTML = `
         <div class="tab-guide-heading">
           <p class="tab-guide-desc">${guide.desc}</p>
-          <button type="button" class="btn btn-sm tab-guide-examples" id="btn-tab-guide-examples">
+          <button type="button" class="btn btn-sm btn-tab-guide-help" id="btn-tab-guide-help" title="활용 예시 보기" aria-label="활용 예시 보기">
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.9 7.5a2.2 2.2 0 1 1 3.8 1.5c-1.1 1-1.7 1.3-1.7 2.5M10 14.4v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-            활용 예시
           </button>
         </div>
         <div class="tab-guide-usage">
@@ -4998,7 +5168,10 @@
     document.getElementById('btn-return-to-my-data').addEventListener('click', restoreLocalViewSnapshot);
 
     document.getElementById('tab-guide-container').addEventListener('click', e => {
-      if (e.target.closest('#btn-tab-guide-examples')) openScenarioGuideModal();
+      if (e.target.closest('#btn-tab-guide-help')) {
+        const activeTab = appState.activeTab;
+        openTabGuideModal(activeTab);
+      }
     });
     const scenarioGuideModal = document.getElementById('scenario-guide-modal');
     scenarioGuideModal.addEventListener('click', e => {
@@ -5048,6 +5221,332 @@
     function closeShareImageModal() {
       shareImageModal.classList.remove('open');
       updateFloatingResultChip();
+    }
+
+    // ============ 가이드 모달 ============
+    const guideModal = document.getElementById('guide-modal');
+    const guideModalChips = document.getElementById('guide-modal-chips');
+    const guideImage = document.getElementById('guide-image');
+    const guideStepBadge = document.getElementById('guide-step-badge');
+    const guideStepTitle = document.getElementById('guide-step-title');
+    const guideStepBody = document.getElementById('guide-step-body');
+    const guidePageIndicator = document.getElementById('guide-page-indicator');
+    const btnGuidePrev = document.getElementById('btn-guide-prev');
+    const btnGuideNext = document.getElementById('btn-guide-next');
+
+    let currentGuideSlides = [];
+    let currentGuideSlideIndex = 0;
+
+    function renderGuideUIChips(text) {
+      const div = document.createElement('div');
+      div.innerHTML = text
+        .replace(/\*([^*]+)\*/g, '<span class="guide-ui-chip">$1</span>')
+        .replace(/\n/g, '<br>');
+      return div;
+    }
+
+    function renderGuideSlide() {
+      if (currentGuideSlides.length === 0) return;
+      const slide = currentGuideSlides[currentGuideSlideIndex];
+      
+      // 각 3단계 흐름 내에서의 단계 계산 (1, 2, 3)
+      const stepWithinGroup = (currentGuideSlideIndex % 3) + 1;
+      guideStepBadge.textContent = `Step ${stepWithinGroup}`;
+      
+      // 제목에서 "Step X. " 접두사 제거
+      let titleText = slide.title;
+      if (titleText.match(/^Step \d+\. /)) {
+        titleText = titleText.replace(/^Step \d+\. /, '');
+      }
+      guideStepTitle.textContent = titleText;
+      
+      guideStepBody.innerHTML = '';
+      guideStepBody.appendChild(renderGuideUIChips(slide.body));
+      guideImage.src = slide.image;
+      guideImage.alt = slide.title;
+      guideImage.onerror = function() {
+        this.style.display = 'none';
+        const parent = this.parentElement;
+        if (!parent.querySelector('.guide-image-fallback')) {
+          const fallback = document.createElement('div');
+          fallback.className = 'guide-image-fallback';
+          fallback.innerHTML = `<div class="fallback-box"><div class="fallback-text">${slide.image}</div></div>`;
+          parent.appendChild(fallback);
+        }
+      };
+      guidePageIndicator.textContent = `${currentGuideSlideIndex + 1} / ${currentGuideSlides.length}`;
+      
+      // 마지막 페이지: 확인 버튼
+      const isLastPage = currentGuideSlideIndex === currentGuideSlides.length - 1;
+      btnGuidePrev.disabled = currentGuideSlideIndex === 0;
+      btnGuidePrev.classList.toggle('disabled-btn', currentGuideSlideIndex === 0);
+      
+      if (isLastPage) {
+        btnGuideNext.textContent = '확인';
+        btnGuideNext.classList.add('btn-confirm');
+      } else {
+        btnGuideNext.textContent = '다음';
+        btnGuideNext.classList.remove('btn-confirm');
+      }
+      
+      // 상단 칩 하이라이트 동기화 (A탭 3칩, D탭 2칩)
+      updateGuideChipHighlight();
+    }
+
+    function updateGuideChipHighlight() {
+      const chips = guideModalChips.querySelectorAll('.guide-chip');
+      if (chips.length === 0) return;
+      
+      let variantChips = [];
+      if (currentGuideSlides[0]?.tab === 'A') {
+        variantChips = [
+          { pages: [0, 1, 2] },      // 단일 스탯
+          { pages: [3, 4, 5] },      // 여러 스탯 비교
+          { pages: [6, 7, 8] },      // 종합 옵션
+        ];
+      } else if (currentGuideSlides[0]?.tab === 'D') {
+        variantChips = [
+          { pages: [0, 1, 2] },      // 개별 스탯
+          { pages: [3, 4, 5] },      // 종합 옵션
+        ];
+      }
+      
+      chips.forEach((chip, i) => {
+        const isActive = variantChips[i] && variantChips[i].pages.includes(currentGuideSlideIndex);
+        chip.classList.toggle('active', isActive);
+        chip.setAttribute('aria-pressed', isActive);
+      });
+    }
+
+    function openGuideModal(slides, startIndex = 0) {
+      currentGuideSlides = slides;
+      currentGuideSlideIndex = Math.max(0, Math.min(startIndex, slides.length - 1));
+      renderGuideSlide();
+      guideModal.classList.add('open');
+    }
+
+    function closeGuideModal() {
+      guideModal.classList.remove('open');
+    }
+
+    function guideNextSlide() {
+      if (currentGuideSlideIndex < currentGuideSlides.length - 1) {
+        currentGuideSlideIndex++;
+        renderGuideSlide();
+      } else if (currentGuideSlideIndex === currentGuideSlides.length - 1) {
+        // 마지막 페이지: 확인 버튼 → 모달 닫기
+        closeGuideModal();
+      }
+    }
+
+    function guidePrevSlide() {
+      if (currentGuideSlideIndex > 0) {
+        currentGuideSlideIndex--;
+        renderGuideSlide();
+      }
+    }
+
+    btnGuidePrev.addEventListener('click', guidePrevSlide);
+    btnGuideNext.addEventListener('click', guideNextSlide);
+    document.getElementById('btn-guide-modal-close-x').addEventListener('click', closeGuideModal);
+    guideModal.addEventListener('click', e => {
+      if (e.target === guideModal) closeGuideModal();
+    });
+
+    // 키보드 네비게이션
+    document.addEventListener('keydown', e => {
+      if (!guideModal.classList.contains('open')) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); guidePrevSlide(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); guideNextSlide(); }
+      else if (e.key === 'Escape') closeGuideModal();
+    });
+
+    // 탭별 `?` 버튼 클릭 핸들러 (연속 페이지네이션: A 9p, C 3p, D 6p)
+    function openTabGuideModal(tabName) {
+      let slides = [];
+      let variantChips = [];
+      let startPageIndex = 0;
+
+      if (tabName === 'A') {
+        // A탭: 9개 슬라이드 (1-3 단일, 4-6 여러, 7-9 종합) + 3개 칩
+        slides = GUIDE_SLIDES.filter(s => s.tab === 'A');
+        variantChips = [
+          { label: '단일 스탯', pages: [0, 1, 2] },      // 인덱스 0-2
+          { label: '여러 스탯 비교', pages: [3, 4, 5] },  // 인덱스 3-5
+          { label: '종합 옵션', pages: [6, 7, 8] },       // 인덱스 6-8
+        ];
+        
+        const mode = appState.tabA.mode;
+        if (mode === 'group') {
+          startPageIndex = 3;
+        } else if (mode === 'composite') {
+          startPageIndex = 6;
+        } else {
+          startPageIndex = 0;
+        }
+      } else if (tabName === 'C') {
+        // C탭: 3개 슬라이드 (1-3 옵션 교체), 칩 없음
+        slides = GUIDE_SLIDES.filter(s => s.tab === 'C');
+        variantChips = [];
+        startPageIndex = 0;
+      } else if (tabName === 'D') {
+        // D탭: 6개 슬라이드 (1-3 개별, 4-6 종합) + 2개 칩
+        slides = GUIDE_SLIDES.filter(s => s.tab === 'D');
+        variantChips = [
+          { label: '개별 스탯', pages: [0, 1, 2] },       // 인덱스 0-2
+          { label: '종합 옵션', pages: [3, 4, 5] },       // 인덱스 3-5
+        ];
+        
+        const mode = appState.tabD.mode;
+        if (mode === 'composite') {
+          startPageIndex = 3;
+        } else {
+          startPageIndex = 0;
+        }
+      }
+
+      if (slides.length > 0) {
+        currentGuideSlides = slides;
+        currentGuideSlideIndex = startPageIndex;
+        
+        // 칩 렌더링
+        guideModalChips.innerHTML = '';
+        if (variantChips.length > 0) {
+          variantChips.forEach((variant, chipIndex) => {
+            const chip = document.createElement('button');
+            chip.className = `guide-chip ${variant.pages.includes(startPageIndex) ? 'active' : ''}`;
+            chip.type = 'button';
+            chip.textContent = variant.label;
+            chip.addEventListener('click', () => {
+              currentGuideSlideIndex = variant.pages[0];
+              renderGuideSlide();
+            });
+            guideModalChips.appendChild(chip);
+          });
+        }
+        
+        renderGuideSlide();
+        guideModal.classList.add('open');
+      }
+    }
+
+    // #about 3 Step 구성 뷰어 초기화
+    // #about 3 Step 구성 뷰어
+    function renderAbout3StepsViewer() {
+      const container = document.getElementById('about-3steps-viewer');
+      if (!container) return;
+      
+      const singleSlides = GUIDE_SLIDES.filter(s => s.id.startsWith('a-single'));
+      let currentPageIndex = 0;
+      
+      const viewer = document.createElement('div');
+      viewer.className = 'guide-viewer-about-inner';
+      
+      // 이미지 프레임
+      const imageFrame = document.createElement('div');
+      imageFrame.className = 'guide-image-frame';
+      const img = document.createElement('img');
+      img.src = singleSlides[0].image;
+      img.alt = singleSlides[0].title;
+      img.className = 'guide-image';
+      img.onerror = function() {
+        this.style.display = 'none';
+        const fallback = document.createElement('div');
+        fallback.className = 'guide-image-fallback';
+        fallback.innerHTML = `<div class="fallback-box"><div class="fallback-text">${this.src}</div></div>`;
+        this.parentElement.appendChild(fallback);
+      };
+      imageFrame.appendChild(img);
+      
+      // 제목, 본문, 네비게이션
+      const content = document.createElement('div');
+      content.className = 'guide-content-about';
+      
+      const stepHeader = document.createElement('div');
+      stepHeader.className = 'guide-step-header';
+      const stepBadge = document.createElement('span');
+      stepBadge.className = 'guide-step-badge';
+      stepBadge.textContent = 'Step 1';
+      const stepTitle = document.createElement('h4');
+      stepTitle.className = 'guide-step-title-about';
+      stepHeader.appendChild(stepBadge);
+      stepHeader.appendChild(stepTitle);
+      
+      const stepBody = document.createElement('div');
+      stepBody.className = 'guide-step-body-about';
+      
+      const navBar = document.createElement('div');
+      navBar.className = 'guide-nav-bar';
+      const btnPrev = document.createElement('button');
+      btnPrev.type = 'button';
+      btnPrev.className = 'btn btn-sm';
+      btnPrev.textContent = '이전';
+      const pageIndicator = document.createElement('span');
+      pageIndicator.className = 'guide-page-indicator';
+      const btnNext = document.createElement('button');
+      btnNext.type = 'button';
+      btnNext.className = 'btn btn-sm';
+      btnNext.textContent = '다음';
+      navBar.appendChild(btnPrev);
+      navBar.appendChild(pageIndicator);
+      navBar.appendChild(btnNext);
+      
+      content.appendChild(stepHeader);
+      content.appendChild(stepBody);
+      content.appendChild(navBar);
+      
+      viewer.appendChild(imageFrame);
+      viewer.appendChild(content);
+      container.innerHTML = '';
+      container.appendChild(viewer);
+      
+      // 페이지 업데이트 함수
+      const updatePage = () => {
+        const slide = singleSlides[currentPageIndex];
+        const stepWithinGroup = (currentPageIndex % 3) + 1;
+        stepBadge.textContent = `Step ${stepWithinGroup}`;
+        
+        let titleText = slide.title;
+        if (titleText.match(/^Step \d+\. /)) {
+          titleText = titleText.replace(/^Step \d+\. /, '');
+        }
+        stepTitle.textContent = titleText;
+        
+        stepBody.innerHTML = '';
+        stepBody.appendChild(renderGuideUIChips(slide.body));
+        
+        img.src = slide.image;
+        img.alt = slide.title;
+        
+        // 이미지 폴백 제거
+        const existingFallback = imageFrame.querySelector('.guide-image-fallback');
+        if (existingFallback) existingFallback.remove();
+        if (img.style.display === 'none') img.style.display = '';
+        
+        pageIndicator.textContent = `${currentPageIndex + 1} / ${singleSlides.length}`;
+        
+        btnPrev.disabled = currentPageIndex === 0;
+        btnPrev.classList.toggle('disabled-btn', currentPageIndex === 0);
+        btnNext.disabled = currentPageIndex === singleSlides.length - 1;
+        btnNext.classList.toggle('disabled-btn', currentPageIndex === singleSlides.length - 1);
+      };
+      
+      btnPrev.addEventListener('click', () => {
+        if (currentPageIndex > 0) {
+          currentPageIndex--;
+          updatePage();
+        }
+      });
+      
+      btnNext.addEventListener('click', () => {
+        if (currentPageIndex < singleSlides.length - 1) {
+          currentPageIndex++;
+          updatePage();
+        }
+      });
+      
+      // 초기 페이지
+      updatePage();
     }
 
     document.getElementById('btn-share-image').addEventListener('click', openShareImageModal);
@@ -6851,6 +7350,7 @@
       document.querySelectorAll('[data-app-version]').forEach(element => { element.textContent = APP_VERSION; });
       const aboutPatchContent = document.getElementById('about-patch-content');
       aboutPatchContent.appendChild(document.getElementById('patch-notes-template').content.cloneNode(true));
+      renderAbout3StepsViewer();
       let savedTheme = 'light';
       let savedBannerCollapsed = false;
       try {
