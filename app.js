@@ -1372,7 +1372,7 @@
       template.innerHTML = step;
       const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
       const helpTargets = [
-        { label: '스킬 레벨 M10 근사', target: 'about-skill-level-model', description: '스킬 레벨 근사 계산 안내 보기' },
+        { label: '스킬 레벨 근사 모델', target: 'about-skill-level-model', description: '스킬 레벨 근사 계산 안내 보기' },
         { label: '공격속도 근사 가중치 ×0.8', target: 'about-approx-weights', description: '공격 속도 근사 가중치 안내 보기' },
         { label: '주스탯 근사 가중치 ×0.975', target: 'about-approx-weights', description: '주스탯 근사 가중치 안내 보기' },
       ];
@@ -4935,7 +4935,7 @@
           ctx.fillStyle = P.textMuted;
           ctx.textBaseline = 'top';
           ctx.textAlign = 'left';
-          ctx.fillText('메이플키우기 스탯 효율 간편계산기 v2.0', innerX, y + 10);
+          ctx.fillText(`메이플키우기 스탯 효율 간편계산기 ${APP_VERSION}`, innerX, y + 10);
           ctx.textAlign = 'right';
           ctx.fillText('meki-simplecalc.github.io', innerX + innerW, y + 10);
         }
@@ -6428,7 +6428,19 @@
     /* =========================================================================
        12. 테마 토글, 초기화 모달, 패치노트 모달
     ========================================================================= */
-    function applyTheme(theme) {
+    function getSavedTheme() {
+      try {
+        const t = localStorage.getItem(STORAGE_KEY_THEME);
+        if (t === 'dark' || t === 'light') return t;
+      } catch (e) {}
+      return null;
+    }
+
+    function getSystemTheme() {
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    function applyTheme(theme, save = true) {
       const isDark = theme === 'dark';
       document.documentElement.classList.toggle('dark', isDark);
       document.getElementById('theme-icon-sun').classList.toggle('hidden', !isDark);
@@ -6439,15 +6451,29 @@
         toggleBtn.setAttribute('title', labelText);
         toggleBtn.setAttribute('aria-label', labelText);
       }
-      try {
-        localStorage.setItem(STORAGE_KEY_THEME, theme);
-      } catch (e) {}
+      if (save) {
+        try {
+          localStorage.setItem(STORAGE_KEY_THEME, theme);
+        } catch (e) {}
+      }
     }
 
     document.getElementById('btn-theme-toggle').addEventListener('click', () => {
       const isDark = document.documentElement.classList.contains('dark');
-      applyTheme(isDark ? 'light' : 'dark');
+      applyTheme(isDark ? 'light' : 'dark', true);
     });
+
+    if (window.matchMedia) {
+      const themeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const handleSystemThemeChange = e => {
+        if (getSavedTheme() === null) applyTheme(e.matches ? 'dark' : 'light', false);
+      };
+      if (themeMediaQuery.addEventListener) {
+        themeMediaQuery.addEventListener('change', handleSystemThemeChange);
+      } else if (themeMediaQuery.addListener) {
+        themeMediaQuery.addListener(handleSystemThemeChange);
+      }
+    }
 
     document.addEventListener('click', e => {
       if (appState.openAccordionUid !== null) {
@@ -7350,15 +7376,13 @@
       const aboutPatchContent = document.getElementById('about-patch-content');
       aboutPatchContent.appendChild(document.getElementById('patch-notes-template').content.cloneNode(true));
       renderAbout3StepsViewer();
-      let savedTheme = 'light';
+      const savedTheme = getSavedTheme();
       let savedBannerCollapsed = false;
       try {
-        const t = localStorage.getItem(STORAGE_KEY_THEME);
-        if (t === 'dark' || t === 'light') savedTheme = t;
         const savedBanner = localStorage.getItem(STORAGE_KEY_BANNER);
         savedBannerCollapsed = savedBanner === null ? false : savedBanner === '1';
       } catch (e) {}
-      applyTheme(savedTheme);
+      applyTheme(savedTheme || getSystemTheme(), false);
       applyBannerCollapsed(savedBannerCollapsed, false);
       syncRouteView();
       updateStickyTabState();

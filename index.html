@@ -16,6 +16,15 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <!-- Pretendard 웹폰트 -->
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('maple_raise_dps_theme_v1');
+        var isDark = saved === 'dark' || (saved !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (isDark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -221,6 +230,7 @@
         <h3>3 Step 구성</h3>
         <p>아래와 같은 3개 단계로 쉽고 빠르게 계산할 수 있습니다.</p>
         <div id="about-3steps-viewer" class="guide-viewer-about"></div>
+        <p>각 탭 상단 설명 옆 <span class="badge-help-q">?</span> 버튼을 누르면 해당 탭의 3-Step 활용 예시를 바로 확인할 수 있습니다.</p>
       </section>
       <section id="about-relics" class="about-section-card">
         <h3>유물</h3>
@@ -235,7 +245,7 @@
         <h4>(1) 개별 스탯</h4>
         <p>특정 스탯 하나의 효율을 계산하거나, 여러 스탯들의 효율을 독립적으로 계산하여 비교합니다. 이는 어빌리티 능력, 잠재 능력의 비교 등에 활용될 수 있습니다.</p>
         <figure class="about-figure"><img src="./images/about/03-eff-ability.png" width="755" height="379" alt="어빌리티 옵션 효율 비교 예시" loading="lazy"><figcaption>어빌리티 옵션(미스틱 최대 수치)의 효율 비교 예시</figcaption></figure>
-        <figure class="about-figure"><img src="./images/about/04-eff-potential.png" width="745" height="625" alt="잠재 옵션 효율 비교 예시" loading="lazy"><figcaption>잠재 옵션(미스틱)의 효율 비교 예</figcaption></figure>
+        <figure class="about-figure"><img src="./images/about/04-eff-potential.png" width="745" height="625" alt="잠재 옵션 효율 비교 예시" loading="lazy"><figcaption>잠재 옵션(미스틱)의 효율 비교 예시</figcaption></figure>
         <h4>(2) 종합 옵션</h4>
         <p>여러 스탯들이 합산된 종합 옵션 전체의 효율을 계산 또는 비교합니다. 특정 부위의 전체 잠재 옵션, 어빌리티 전체, 특정 장비 옵션 전체의 효율을 계산 또는 비교하는 데에 활용될 수 있습니다.</p>
         <figure class="about-figure"><img src="./images/about/05-eff-composite.png" width="790" height="781" alt="어깨 윗잠 전체의 DPS 기여도 계산 예시" loading="lazy"><figcaption>어깨 윗잠 전체의 DPS 기여도 계산 예시 (책·고리 장착 상태 반영)</figcaption></figure>
@@ -256,7 +266,7 @@
         <figure class="about-figure"><img src="./images/about/07-conv-stat.png" width="759" height="234" alt="데미지 증폭을 주스탯과 공격력으로 환산한 예시" loading="lazy"><figcaption>데미지 증폭 &lt;-&gt; 공격력, 주스탯 환산 예시</figcaption></figure>
         <h4>(2) 종합 옵션</h4>
         <p>완성된 주흔작이 15% 주문서의 몇 작 급인지, 또는 큐브 한 부위가 주스탯 몇% 급인지를 계산하는 상황 등에서 활용될 수 있습니다.</p>
-        <figure class="about-figure"><img src="./images/about/08-conv-composite.png" width="789" height="780" alt="완성된 주흔작을 주문서 작 수로 환산한 예시" loading="lazy"><figcaption>완성된 주흔작 &lt;-&gt; 115레벨 15% 주문서  환산 예시</figcaption></figure>
+        <figure class="about-figure"><img src="./images/about/08-conv-composite.png" width="789" height="780" alt="완성된 주흔작을 주문서 작 수로 환산한 예시" loading="lazy"><figcaption>완성된 주흔작 &lt;-&gt; 115레벨 15% 주문서 환산 예시</figcaption></figure>
         <div class="about-tab-actions"><button type="button" class="btn about-go-tab" data-go-tab="#conv-stat"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10b981"/><path d="M12 6.8V17.2" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/><path d="M14.7 9.4C14.3 8.6 13.3 8.1 12 8.1C10.5 8.9 9.4 9.4 12 12C13.6 12.4 14.6 12.9 14.6 14C14.6 15.1 13.5 15.9 12 15.9C10.6 15.9 9.6 15.3 9.2 14.4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg></span>이 탭에서 바로 계산하기 <span aria-hidden="true">→</span></button></div>
       </section>
       <section id="about-presets" class="about-section-card">
@@ -478,12 +488,12 @@
             <span class="patch-tag">최신</span>
           </div>
           <ul class="patch-items">
-            <li><strong class="patch-item-highlight">잠재 고유옵션 · 스킬 레벨 지원:</strong> 1레벨당 주스탯 +, 4레벨당 주스탯 %, 그리고 4차 스킬 레벨&amp;모든 스킬 레벨(Lv.100~140 근사 모델 개발•적용)의 계산을 지원합니다.</li>
-            <li><strong>3탭 통합 &amp; 종합 옵션 계산:</strong> 기존의 4개 탭에서, 효율 계산/비교 · 옵션 교체 · 옵션 환산 3개 탭으로 간소화 하였습니다.<br>이제 단일 스탯뿐 아니라 한 부위의 잠재능력·장비 옵션·주문서처럼 여러 스탯이 묶인 종합 옵션끼리도 비교와 환산이 가능합니다.</li>
+            <li><strong class="patch-item-highlight">잠재 고유옵션 · 스킬 레벨 지원:</strong> 1레벨당 주스탯 +, 4레벨당 주스탯 %, 그리고 4차 스킬 레벨&amp;모든 스킬 레벨(Lv.100~140 근사 모델 개발·적용)의 계산을 지원합니다.</li>
+            <li><strong>3탭 통합 &amp; 종합 옵션 계산:</strong> 기존의 4개 탭에서, 효율 계산/비교 · 옵션 교체 · 옵션 환산 3개 탭으로 간소화하였습니다.<br>이제 단일 스탯뿐 아니라 한 부위의 잠재능력·장비 옵션·주문서처럼 여러 스탯이 묶인 종합 옵션끼리도 비교와 환산이 가능합니다.</li>
             <li><strong>프리셋 관리 &amp; 교체 즉시 반영:</strong> 상단 프리셋 버튼에서 전체 스탯·구간 효율·유물 5종·프리셋 코드를 편리하게 관리할 수 있으며, 옵션 교체 탭에서 교체 결과를 현재 프리셋에 원클릭 적용할 수 있습니다.</li>
             <li><strong>링크 공유 &amp; 보스/일반 분리 표기:</strong> 현재 계산 상태를 그대로 공유하기 위한 링크 복사 기능을 추가했으며, 보스·일반 몬스터 데미지가 함께 들어가면 결과를 나눠서 보여줍니다.</li>
             <li><strong>화면 및 UI/UX 대거 개선:</strong> 라이트/다크 모드 시인성을 다듬었으며, 사용자 동선 최적화를 위한 UI 대폭 개선으로 더욱 신속한 계산기 사용 경험을 제공합니다.</li>
-            <li><strong>소개 페이지 추가 및 주소 이전:</strong> 처음 사용하시는 분들을 위한 가이드 페이지(메키 간편계산기란?)를 추가했으며, 공식 주소를 <a href="https://meki-simplecalc.github.io/" target="_blank" rel="noopener noreferrer">https://meki-simplecalc.github.io/</a>로 이전했습니다.<br>기존 v1.6.3 주소로 접속시에도 현 주소로 리다이렉트 됩니다.</li>
+            <li><strong>소개 페이지 추가 및 주소 이전:</strong> 처음 사용하시는 분들을 위한 가이드 페이지(메키 간편계산기란?)를 추가했으며, 공식 주소를 <a href="https://meki-simplecalc.github.io/" target="_blank" rel="noopener noreferrer">https://meki-simplecalc.github.io/</a>로 이전했습니다.<br>기존 v1.6.3 주소로 접속 시에도 현 주소로 리다이렉트 됩니다.</li>
           </ul>
         </div>
   </template>

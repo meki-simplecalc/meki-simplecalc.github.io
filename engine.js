@@ -487,7 +487,7 @@
         if (Number.isInteger(level) && Number.isFinite(currS4) && Number.isFinite(currM)) {
           const result = estimateSkillLevelDeltaPct(level, currS4, currM, ds4, dm);
           totalMult *= result.ratio;
-          steps.push(`스킬 레벨 M10 근사 (Lv.${level}, 4차 ${fmtNum(currS4)} → ${fmtNum(currS4 + ds4)}, 전체 ${fmtNum(currM)} → ${fmtNum(currM + dm)}): ×${result.ratio.toFixed(5)} (${formatPercent(result.deltaPct)})`);
+          steps.push(`스킬 레벨 근사 모델 (Lv.${level}, 4차 ${fmtNum(currS4)} → ${fmtNum(currS4 + ds4)}, 전체 ${fmtNum(currM)} → ${fmtNum(currM + dm)}): ×${result.ratio.toFixed(5)} (${formatPercent(result.deltaPct)})`);
           if (result.clampedLevel || result.extrapolatedSkill) {
             notices.push('※ Lv.105~135 범위 외 레벨 또는 스킬 레벨이 매우 높은 구간은 근사 정확도가 떨어질 수 있습니다.');
           }

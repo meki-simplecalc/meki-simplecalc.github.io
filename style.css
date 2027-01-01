@@ -742,6 +742,30 @@
       border-color: #60A5FA;
     }
 
+    .badge-help-q {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      margin: 0 2px;
+      border-radius: 50%;
+      background-color: #EFF6FF;
+      border: 1px solid #93C5FD;
+      color: #1D4ED8;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      vertical-align: -2px;
+    }
+
+    .dark .badge-help-q {
+      background-color: #1E293B;
+      border-color: #3B82F6;
+      color: #93C5FD;
+    }
+
     .tab-guide-usage {
       display: flex;
       align-items: baseline;
@@ -5453,6 +5477,16 @@
       margin-top: 16px;
       padding-top: 2px;
       border-top: 1px solid var(--border-subtle);
+    }
+
+    .about-model-divider {
+      border: 0;
+      border-top: 1px solid var(--border-subtle);
+      margin: 16px 0 12px;
+    }
+
+    .dark .about-model-divider {
+      border-top-color: var(--border-main);
     }
 
     .about-page-content .about-section-card h3:not(:first-child) {
