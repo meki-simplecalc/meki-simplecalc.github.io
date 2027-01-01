@@ -6051,7 +6051,11 @@
       gap: 8px;
       flex-wrap: wrap;
       padding-bottom: 8px;
-      border-bottom: 1px solid var(--border-sub);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .guide-modal-chips:empty {
+      display: none;
     }
 
     .guide-chip {
@@ -6063,11 +6067,11 @@
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
-      color: var(--text-main);
+      color: var(--text-primary);
     }
 
     .guide-chip:hover {
-      background-color: var(--bg-main);
+      background-color: var(--bg-hover);
       border-color: var(--accent);
     }
 
@@ -6157,17 +6161,24 @@
       text-align: center;
     }
 
+    .dark .guide-chip.active,
+    .dark .guide-step-badge {
+      background-color: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
     .guide-step-title {
       margin: 0;
       font-size: 15px;
       font-weight: 700;
-      color: var(--text-main);
+      color: var(--text-primary);
     }
 
     .guide-step-body {
       font-size: 14px;
       line-height: 1.6;
-      color: var(--text-main);
+      color: var(--text-primary);
       word-break: keep-all;
       overflow-wrap: break-word;
     }
@@ -6212,7 +6223,7 @@
       opacity: 0.42;
       cursor: not-allowed;
       color: var(--text-secondary);
-      border-color: var(--border-sub);
+      border-color: var(--border-subtle);
       pointer-events: none;
     }
 
@@ -6264,13 +6275,13 @@
       margin: 0;
       font-size: 15px;
       font-weight: 700;
-      color: var(--text-main);
+      color: var(--text-primary);
     }
 
     .guide-step-body-about {
       font-size: 14px;
       line-height: 1.6;
-      color: var(--text-main);
+      color: var(--text-primary);
       word-break: keep-all;
       overflow-wrap: break-word;
     }
@@ -6279,13 +6290,6 @@
       display: flex;
       gap: 8px;
       margin-top: 8px;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      .guide-modal-box {
-        background-color: #0F1623;
-        border-color: #1E293B;
-      }
     }
 
     @media (prefers-reduced-motion: reduce) {
