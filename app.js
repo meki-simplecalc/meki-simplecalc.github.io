@@ -7239,6 +7239,7 @@
           window.scrollTo(0, 0);
           requestAnimationFrame(() => updateAboutNavActive(true));
         }
+        updateAboutScrollTopBtn();
         return;
       } else {
         if (appState.sharedView) restoreLocalViewSnapshot(false);
@@ -7267,6 +7268,7 @@
 
       renderAll(true);
       updateFloatingResultChip();
+      updateAboutScrollTopBtn();
       if (wasAbout && enteredAboutFromApp) {
         enteredAboutFromApp = false;
         requestAnimationFrame(() => window.scrollTo(0, lastCalcScrollY));
@@ -7347,13 +7349,46 @@
       section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
+    const aboutScrollTopBtn = document.getElementById('btn-about-scroll-top');
+
+    function updateAboutScrollTopBtn() {
+      if (!aboutScrollTopBtn) return;
+      const visible = document.body.classList.contains('about-view') && window.scrollY >= 300;
+      aboutScrollTopBtn.classList.toggle('visible', visible);
+    }
+
+    if (aboutScrollTopBtn) aboutScrollTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+    document.querySelectorAll('[data-brand-home]').forEach(trigger => {
+      trigger.addEventListener('click', () => {
+        const hadOpenAccordion = appState.openAccordionUid !== null;
+        appState.openAccordionUid = null;
+        if (appState.sharedView || appState.activeTab !== 'A' || appState.tabA.mode !== 'individual' || location.hash !== '') {
+          const homeUrl = getRouteUrl('');
+          if (location.hash !== '' || location.href.endsWith('#')) history.pushState(null, '', homeUrl);
+          syncRouteView();
+        } else if (hadOpenAccordion) {
+          // 여기서 null로 만들면 document 클릭 핸들러가 다시 그리지 않음
+          renderStep1();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const mainEl = document.querySelector('main.main-container');
+        if (mainEl) {
+          mainEl.classList.remove('is-home-transition');
+          void mainEl.offsetWidth; // 리플로우를 강제해야 애니메이션이 다시 재생됨
+          mainEl.classList.add('is-home-transition');
+          mainEl.addEventListener('animationend', () => mainEl.classList.remove('is-home-transition'), { once: true });
+        }
+      });
+    });
+
     let aboutNavScrollPending = false;
     window.addEventListener('scroll', () => {
       if (!document.body.classList.contains('about-view')) return;
       if (aboutNavTarget) scheduleAboutNavSettle();
       if (aboutNavScrollPending) return;
       aboutNavScrollPending = true;
-      requestAnimationFrame(() => { aboutNavScrollPending = false; updateAboutNavActive(); });
+      requestAnimationFrame(() => { aboutNavScrollPending = false; updateAboutNavActive(); updateAboutScrollTopBtn(); });
     }, { passive: true });
     window.addEventListener('scrollend', () => {
       if (aboutNavTarget && document.body.classList.contains('about-view')) settleAboutNavTarget();
@@ -7408,4 +7443,5 @@
       updateStickyTabState();
       updateTabSlider(false);
       updateFloatingResultChip();
+      updateAboutScrollTopBtn();
     })();

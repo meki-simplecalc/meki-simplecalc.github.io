@@ -171,7 +171,7 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 6px;
     }
 
     .brand-icon {
@@ -198,6 +198,54 @@
     .dark .brand-icon {
       background-color: #2563eb;
       box-shadow: 0 4px 14px rgba(59, 130, 246, 0.34);
+    }
+
+    .brand-home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      letter-spacing: inherit;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 10px;
+      transition: transform 0.12s ease;
+    }
+
+    .brand-home-link:active {
+      transform: scale(0.97);
+    }
+
+    .brand-home-link .brand-icon {
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .brand-home-link .brand-title {
+      transition: color 0.15s ease;
+    }
+
+    .brand-home-link:hover .brand-icon {
+      opacity: 0.9;
+      transform: translateY(-0.5px);
+    }
+
+    .brand-home-link:hover .brand-title {
+      color: var(--accent);
+    }
+
+    .brand-home-link:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 360px) {
+      .brand-home-link {
+        gap: 4px;
+      }
     }
 
     .brand-title-row {
@@ -247,23 +295,23 @@
       transform: translateY(-1px) scale(1.03);
     }
 
-    .brand-title .version-badge,
-    .dark .brand-title .version-badge {
+    .brand .version-badge,
+    .dark .brand .version-badge {
       display: inline;
       padding: 0;
       border: 0;
       background: transparent;
       color: #665f56;
-      font-size: 0.58em;
+      font-size: 11.5px;
       font-weight: 600;
       line-height: inherit;
       vertical-align: baseline;
       transform: none;
     }
 
-    .dark .brand-title .version-badge { color: #b6b4ae; }
-    .brand-title .version-badge:hover,
-    .brand-title .version-badge:focus-visible { color: var(--accent); background: transparent; text-decoration: underline; }
+    .dark .brand .version-badge { color: #b6b4ae; }
+    .brand .version-badge:hover,
+    .brand .version-badge:focus-visible { color: var(--accent); background: transparent; text-decoration: underline; }
 
     .header-inner { flex-wrap: nowrap; gap: 6px; }
     .brand { min-width: 0; flex-shrink: 0; }
@@ -289,6 +337,7 @@
       .brand-icon { width: 30px; height: 30px; }
       .brand-title-row { gap: 3px; }
       .brand-title { font-size: 15px; }
+      .brand .version-badge { font-size: 10px; }
       .about-calculator-btn { padding-right: 9px; padding-left: 9px; }
       .btn-header-pill.btn-header-management { padding-right: 6px; padding-left: 6px; }
       .btn-theme-circle { width: 34px; height: 34px; }
@@ -5328,7 +5377,74 @@
     .about-page-content {
       max-width: 896px;
       margin: 0 auto;
-      padding: 24px 16px 48px;
+      padding: 24px 16px 84px;
+    }
+
+    .about-scroll-top-btn {
+      position: fixed;
+      right: 16px;
+      bottom: max(18px, env(safe-area-inset-bottom, 18px));
+      z-index: 35;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-main);
+      background-color: rgba(255, 255, 255, 0.88);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-md);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .about-scroll-top-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .about-scroll-top-btn:hover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .about-scroll-top-btn:focus-visible {
+      outline: 2.5px solid var(--ring-focus);
+      outline-offset: 2px;
+    }
+
+    .dark .about-scroll-top-btn {
+      background-color: rgba(20, 29, 46, 0.88);
+      border-color: var(--border-main);
+      color: var(--text-primary);
+    }
+
+    .dark .about-scroll-top-btn:hover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    body:not(.about-view) .about-scroll-top-btn {
+      display: none;
+    }
+
+    @media (min-width: 641px) {
+      .about-scroll-top-btn {
+        right: 24px;
+        bottom: 24px;
+        width: 44px;
+        height: 44px;
+      }
     }
 
     #about-page-view .about-section-card p,
@@ -6045,6 +6161,21 @@
     .apply-swap-table-wrap {
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
+    }
+
+    @keyframes home-nav-flash {
+      from {
+        opacity: 0.25;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .main-container.is-home-transition {
+      animation: home-nav-flash 0.18s ease-out both;
     }
 
     @keyframes step4-backdrop-in {
