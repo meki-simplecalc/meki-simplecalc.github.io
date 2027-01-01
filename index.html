@@ -269,11 +269,59 @@
       <section id="about-models" class="about-section-card">
         <h3>근사 계산 모델</h3>
         <section id="about-skill-level-model" class="about-model-section">
-          <h4>4차/모든 스킬 레벨 근사 계산 (M9)</h4>
+          <h4>4차/모든 스킬 레벨 근사 계산</h4>
           <h5>근사 모델</h5>
-          <p>스킬 레벨의 DPS 효율은 직업·레벨·기본 공격과 스킬 딜 비중·컨텐츠의 종류와 길이 등에 따라 달라지는 스탯으로, 정확한 계산을 위해서는 시뮬레이션을 통한 실측이 요구됩니다. 이에, 본 계산기는 입력 부담을 줄이고 신속·편리한 계산기 사용 경험을 제공하기 위해 ① 캐릭터 레벨, ② 현재 4차 스킬 레벨, ③ 현재 모든 스킬 레벨 3개 입력만으로 4차 스킬 레벨과 모든 스킬 레벨 스탯의 DPS 효율 근사 계산 모델을 제공합니다. 다양한 직업의 Lv.105~135 구간 프리셋 수십 개의 총 수백 개 (4차 스킬 레벨, 모든 스킬 레벨, DPS) 데이터를 바탕으로 4차 스킬 레벨과 모든 스킬 레벨의 곡선 및 스킬 레벨별 시너지를 결합한 자체 근사 모델을 활용하며, 이 모델은 <strong>mapleidleindex v5.0 계산기</strong>에서 측정한 데이터로 학습되었습니다.</p>
+          <p>스킬 레벨의 DPS 효율은 직업·레벨·기본 공격과 스킬 딜 비중·컨텐츠의 종류와 길이 등에 따라 달라지는 스탯으로, 정확한 계산을 위해서는 시뮬레이션을 통한 실측이 요구됩니다. 이에 본 계산기는 입력 부담을 줄이고 신속·편리한 계산기 사용 경험을 제공하기 위해 ① 캐릭터 레벨, ② 현재 4차 스킬 레벨, ③ 현재 모든 스킬 레벨 3개 입력만으로 DPS 효율을 추정하는 자체 근사 모델을 제공합니다.</p>
+          <h5>계산 원리</h5>
+          <p><strong>mapleidleindex v5.0 계산기</strong>에서 측정한 다양한 직업(Lv.105~135)의 실측 데이터로 만든 4차·모든 스킬 레벨의 구간별 성장 곡선에, 캐릭터 레벨이 높아질수록 효율이 완만해지는 희석 보정과 두 스탯이 함께 오를 때의 시너지를 결합해 현재 상태의 DPS 배율을 계산합니다. 이후 스킬 레벨을 올렸을 때의 배율과 현재 배율의 비율을 비교해 최종 DPS 증가율(%)을 산출합니다.</p>
+          <details class="approx-formula-details">
+            <summary>근사 계산식 자세히 보기</summary>
+            <div class="approx-formula-content">
+              <h6>1) 구간별 DPS 배율 함수 <i>M</i>(<i>L</i>, <i>s</i><sub>4</sub>, <i>m</i>)</h6>
+              <div class="math-equation" aria-label="근사 배율 함수">
+                <i>M</i>(<i>L</i>, <i>s</i><sub>4</sub>, <i>m</i>) =
+                <i>f</i><sub>4,<i>L</i></sub>(<i>s</i><sub>4</sub> + <i>m</i>) +
+                (<i>f</i><sub>all,<i>L</i></sub>(<i>m</i>) − <i>f</i><sub>4,<i>L</i></sub>(<i>m</i>)) +
+                <i>k</i>(<i>L</i>) · <i>m</i> · (<i>f</i><sub>4,<i>L</i></sub>(<i>s</i><sub>4</sub> + <i>m</i>) − <i>f</i><sub>4,<i>L</i></sub>(<i>m</i>))
+              </div>
+              <p>레벨 희석 보정 곡선 (<i>L</i><sub>c</sub> = <span class="math-function">clamp</span>(<i>L</i>, 105, 135))</p>
+              <div class="math-equation">
+                <i>f</i><sub>4,<i>L</i></sub>(<i>x</i>) =
+                1 + (1 + <i>α</i><sub>4</sub> ·
+                <span class="math-frac"><span class="math-frac-num"><i>L</i><sub>c</sub> − 120</span><span class="math-frac-den">10</span></span>)
+                (<i>f</i><sub>4</sub>(<i>x</i>) − 1)
+              </div>
+              <div class="math-equation">
+                <i>f</i><sub>all,<i>L</i></sub>(<i>x</i>) =
+                1 + (1 + <i>α</i><sub>all</sub> ·
+                <span class="math-frac"><span class="math-frac-num"><i>L</i><sub>c</sub> − 120</span><span class="math-frac-den">10</span></span>)
+                (<i>f</i><sub>all</sub>(<i>x</i>) − 1)
+              </div>
+
+              <h6>2) 4차 스킬 레벨 (<i>+Δs</i><sub>4</sub>) 및 모든 스킬 레벨 (<i>+Δm</i>) 효율 (%)</h6>
+              <div class="math-equation">
+                <span class="math-function">ΔDPS</span><sub>4차</sub>(%) =
+                (<span class="math-frac"><span class="math-frac-num"><i>M</i>(<i>L</i>, <i>s</i><sub>4</sub> + Δ<i>s</i><sub>4</sub>, <i>m</i>)</span><span class="math-frac-den"><i>M</i>(<i>L</i>, <i>s</i><sub>4</sub>, <i>m</i>)</span></span> − 1) × 100
+              </div>
+              <div class="math-equation">
+                <span class="math-function">ΔDPS</span><sub>모든</sub>(%) =
+                (<span class="math-frac"><span class="math-frac-num"><i>M</i>(<i>L</i>, <i>s</i><sub>4</sub>, <i>m</i> + Δ<i>m</i>)</span><span class="math-frac-den"><i>M</i>(<i>L</i>, <i>s</i><sub>4</sub>, <i>m</i>)</span></span> − 1) × 100
+              </div>
+
+              <h6>변수 범례</h6>
+              <ul class="approx-variable-list">
+                <li><i>L</i>: 캐릭터 레벨 / <i>s</i><sub>4</sub>: 현재 4차 스킬 레벨 / <i>m</i>: 현재 모든 스킬 레벨</li>
+                <li><i>f</i><sub>4</sub>(<i>x</i>), <i>f</i><sub>all</sub>(<i>x</i>): 실측 기반 구간별 비선형 보간 곡선</li>
+                <li><i>α</i><sub>4</sub>, <i>α</i><sub>all</sub>: 캐릭터 레벨 상승에 따른 희석 보정 계수 / <i>k</i>(<i>L</i>): 레벨별 4스렙 × 모스렙 시너지 계수</li>
+              </ul>
+            </div>
+          </details>
           <h5>적용 범위 및 오차 안내</h5>
           <p>Lv.100~140에서 사용할 수 있습니다. Lv.105~135 밖의 구간이나 측정치보다 훨씬 높은 스킬 레벨을 연장 추정(외삽)하는 구간에서는 정확도가 떨어질 수 있으며, 직업별 차이로 인한 오차는 불가피합니다. 22개 프리셋 기준 교차검증에서 스킬 레벨 +10당 DPS 증가량의 평균 절대 오차(MAE)가 <strong>4차 스킬 레벨 ±0.27%p · 모든 스킬 레벨 ±0.55%p</strong> (옵션 우열 일치율 86.4%, 배율 RMSE 3.98%) 수준으로 간편 계산 목적에 충분한 수준의 정확도를 보입니다.</p>
+          <figure class="approx-error-figure">
+            <img src="images/about/approx-model-error.png" alt="근사 모델 예측 정확도: 22개 프리셋, 총 265개 실측 포인트 기준 시뮬레이터 실측값과 근사 모델 예측값 비교 그래프" loading="lazy">
+            <figcaption>▲ 22개 프리셋(총 265개 실측 포인트) 기준 시뮬레이터 실측값과 근사 모델 예측값 비교</figcaption>
+          </figure>
         </section>
         <section id="about-approx-weights" class="about-model-section">
           <h4>공격 속도·주스탯 근사 가중치 (×0.8, ×0.975)</h4>
