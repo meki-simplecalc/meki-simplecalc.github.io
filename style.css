@@ -4180,6 +4180,10 @@
       display: none;
     }
 
+    .preset-mobile-dps-prefix {
+      display: none;
+    }
+
     .preset-interval-medal { margin-right: 3px; font-size: 0.9em; }
     .preset-interval-medal[hidden] { display: none; }
 
@@ -4843,9 +4847,10 @@
       .preset-stats-table .preset-interval-cell {
         flex: 0 0 50%;
         display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        justify-content: center;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 6px;
         padding: 8px 4px 10px 10px;
         border-bottom: 0;
         border-top: 1px solid var(--border-subtle);
@@ -4877,8 +4882,15 @@
       }
 
       .preset-interval-result-line::before {
-        content: "DPS ";
-        margin-right: 2px;
+        display: none;
+      }
+
+      .preset-mobile-dps-prefix {
+        display: inline;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        margin-right: 4px;
       }
 
       .preset-interval-result-value {
@@ -4896,17 +4908,13 @@
         display: none;
       }
 
-      .preset-stats-table .preset-interval-cell > .preset-mobile-cell-label {
-        display: block;
-        margin-bottom: 4px;
-        color: var(--text-muted);
-        font-size: 10.5px;
-        font-weight: 700;
-        line-height: 1.3;
-      }
-
-      .preset-stats-table .preset-current-cell > .preset-mobile-cell-label {
-        display: none;
+      .preset-interval-cell > .preset-mobile-cell-label {
+        display: inline-block;
+        white-space: nowrap;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        margin-right: 4px;
       }
 
       .preset-interval-stat-name {
@@ -4965,8 +4973,8 @@
       }
 
       .preset-interval-input-wrap {
-        width: 100%;
-        justify-content: flex-end;
+        width: auto;
+        justify-content: flex-start;
         transform-origin: right center;
         flex-shrink: 0;
       }
@@ -5024,6 +5032,7 @@
 
     .preset-interval-stat-name {
       font-weight: 700;
+      font-size: 15.5px;
     }
 
     .preset-interval-relic-note {

@@ -2360,7 +2360,7 @@
                       </div>
                     </td>
                     <td class="preset-interval-result tabular-nums">
-                      <span class="preset-interval-result-line"><span class="preset-interval-medal" role="img" hidden></span><span class="preset-interval-result-value" data-interval-result="${stat.id}">${intervalResult.text}</span></span>
+                      <span class="preset-mobile-dps-prefix">DPS</span><span class="preset-interval-result-line"><span class="preset-interval-medal" role="img" hidden></span><span class="preset-interval-result-value" data-interval-result="${stat.id}">${intervalResult.text}</span></span>
                     </td>
                   </tr>
                 `;
