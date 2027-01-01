@@ -1534,7 +1534,7 @@
         <div class="tab-guide-heading">
           <p class="tab-guide-desc">${guide.desc}</p>
           <button type="button" class="btn btn-sm btn-tab-guide-help" id="btn-tab-guide-help" title="활용 예시 보기" aria-label="활용 예시 보기">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.9 7.5a2.2 2.2 0 1 1 3.8 1.5c-1.1 1-1.7 1.3-1.7 2.5M10 14.4v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            ?
           </button>
         </div>
         <div class="tab-guide-usage">
@@ -2306,13 +2306,14 @@
         ${presetCodeStatus && !presetCodeStatusError ? `<div class="preset-management-status preset-import-toast" role="status">${escapeHTML(presetCodeStatus)}</div>` : ''}
         <p class="preset-management-note">현재 스탯을 직접 수정할 수 있습니다. 변경 사항은 선택한 프리셋에 즉시 저장되며 구간 효율도 바로 갱신됩니다.</p>
         <div class="preset-management-actions">
-        <button type="button" class="btn btn-sm" data-reset-intervals ${appState.sharedView ? 'disabled' : ''}>기준 단위 기본값 초기화</button>
         <div class="preset-interval-sort" role="group" aria-label="구간 효율 정렬">
-          <button type="button" data-interval-sort="default" aria-pressed="true">기본순</button>
-          <button type="button" data-interval-sort="efficiency" aria-pressed="false">효율순</button>
+          <button type="button" data-reset-intervals ${appState.sharedView ? 'disabled' : ''}>기준 단위 기본값 초기화</button>
+          <div class="preset-interval-sort-buttons">
+            <button type="button" data-interval-sort="default" aria-pressed="true">기본순</button>
+            <button type="button" data-interval-sort="efficiency" aria-pressed="false">효율순</button>
+          </div>
         </div>
         </div>
-      <div id="preset-interval-status" class="preset-management-status ${intervalStorageError ? 'error' : 'hidden'}" role="status">${escapeHTML(intervalStorageError)}</div>
         <div class="preset-mobile-sort-header"><button type="button" class="preset-sort-header" data-interval-sort-toggle aria-pressed="false">구간 효율 (DPS +%) <span class="preset-sort-arrow" aria-hidden="true">⇅</span></button></div>
         <div class="preset-stats-table-wrap scroll-bounce-area">
           <table class="preset-stats-table">
@@ -2356,11 +2357,9 @@
                         <span class="preset-interval-plus" aria-hidden="true">+</span>
                         <input type="text" inputmode="decimal" class="hc-input preset-interval-input tabular-nums" value="${escapeHTML(intervalDeltaInputs[stat.id])}" data-interval-stat="${stat.id}" aria-label="${escapeHTML(stat.name)} 기준 단위" ${appState.sharedView ? 'disabled' : ''}>
                         <span class="preset-interval-unit">${stat.unit}</span>
-                        <span class="preset-interval-suffix" aria-hidden="true">기준</span>
                       </div>
                     </td>
                     <td class="preset-interval-result tabular-nums">
-                      <span class="preset-mobile-cell-label">구간 효율 (DPS +%)</span>
                       <span class="preset-interval-result-line"><span class="preset-interval-medal" role="img" hidden></span><span class="preset-interval-result-value" data-interval-result="${stat.id}">${intervalResult.text}</span></span>
                     </td>
                   </tr>
