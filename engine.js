@@ -93,15 +93,21 @@
       allSkillLevel: 1,
     });
 
-    const SKILL_LEVEL_MODEL_M9 = {
-      s4X: [0, 25, 50, 75, 100, 135, 175],
-      s4Y: [1.0, 1.12233, 1.24584, 1.35154, 1.45432, 1.59726, 1.78069],
-      slopeS: 0.004461,
-      mX: [0, 15, 30, 50, 75, 100],
-      mY: [1.0, 1.10622, 1.23598, 1.38783, 1.58707, 1.80594],
-      slopeM: 0.008059,
+    /**
+     * 4차 스킬레벨(s4) / 모든 스킬레벨(m) 통합 DPS 배율 근사 모델 (M10)
+     * - 구조: 구간 기울기 평활화 1D 곡선 + 레벨 희석 보정(alphaS, alphaM) + 단조 시너지 k(L)
+     */
+    const SKILL_LEVEL_MODEL_M10 = {
+      s4X: [0, 25, 50, 75, 100, 135, 175, 225],
+      s4Y: [1.0, 1.12007, 1.2369, 1.34669, 1.45262, 1.60251, 1.78171, 2.00785],
+      slopeS: 0.004479,
+      mX: [0, 15, 30, 50, 75, 105],
+      mY: [1.0, 1.11508, 1.2361, 1.39931, 1.60965, 1.86807],
+      slopeM: 0.008267,
       kLevels: [105, 110, 115, 120, 125, 130, 135],
-      kValues: [0.001235, 0.001577, 0.001952, 0.002223, 0.002409, 0.002427, 0.003145],
+      kValues: [0.0, 0.000539, 0.001172, 0.001905, 0.002737, 0.003575, 0.004512],
+      alphaS: -0.043751,
+      alphaM: -0.03636,
     };
 
     function eval1DLinear(xs, ys, slopeHi, x) {
@@ -130,21 +136,39 @@
       return { val: ys[last], clamped: true };
     }
 
-    function getSkillLevelMultiplier(level, s4, m, model = SKILL_LEVEL_MODEL_M9) {
+    /**
+     * (level, s4, m) 기준 정규화 배율 반환 (레벨 클램프: 105~135)
+     */
+    function getSkillLevelMultiplier(level, s4, m, model = SKILL_LEVEL_MODEL_M10) {
       const safeS4 = Math.max(0, s4);
       const safeM = Math.max(0, m);
-      const fSM = eval1DLinear(model.s4X, model.s4Y, model.slopeS, safeS4 + safeM);
-      const fMS = eval1DLinear(model.s4X, model.s4Y, model.slopeS, safeM);
-      const fM = eval1DLinear(model.mX, model.mY, model.slopeM, safeM);
+
+      const minLv = model.kLevels[0];
+      const maxLv = model.kLevels[model.kLevels.length - 1];
+      const clampedLv = Math.min(Math.max(level, minLv), maxLv);
+      const dL = (clampedLv - 120) / 10;
+
+      const scaleS = 1 + model.alphaS * dL;
+      const scaleM = 1 + model.alphaM * dL;
+
+      const fSM = 1 + scaleS * (eval1DLinear(model.s4X, model.s4Y, model.slopeS, safeS4 + safeM) - 1);
+      const fMS = 1 + scaleS * (eval1DLinear(model.s4X, model.s4Y, model.slopeS, safeM) - 1);
+      const fM = 1 + scaleM * (eval1DLinear(model.mX, model.mY, model.slopeM, safeM) - 1);
       const { val: k, clamped: clampedLevel } = interpClamp(model.kLevels, model.kValues, level);
+
       return {
         mult: fSM + (fM - fMS) + k * safeM * (fSM - fMS),
         clampedLevel,
-        extrapolatedSkill: safeS4 + safeM > model.s4X[model.s4X.length - 1] || safeM > model.mX[model.mX.length - 1],
+        extrapolatedSkill:
+          safeS4 + safeM > model.s4X[model.s4X.length - 1] ||
+          safeM > model.mX[model.mX.length - 1],
       };
     }
 
-    function estimateSkillLevelDeltaPct(level, s4, m, ds4 = 0, dm = 0, model = SKILL_LEVEL_MODEL_M9) {
+    /**
+     * 현재 (level, s4, m)에서 (ds4, dm) 변화 시 DPS 변화율(%) 산출
+     */
+    function estimateSkillLevelDeltaPct(level, s4, m, ds4 = 0, dm = 0, model = SKILL_LEVEL_MODEL_M10) {
       if (![level, s4, m, ds4, dm].every(Number.isFinite)) {
         return { deltaPct: 0, ratio: 1, clampedLevel: false, extrapolatedSkill: false };
       }
@@ -152,9 +176,11 @@
       const curM = Math.max(0, m);
       const nxtS4 = Math.max(0, curS4 + ds4);
       const nxtM = Math.max(0, curM + dm);
+
       const base = getSkillLevelMultiplier(level, curS4, curM, model);
       const next = getSkillLevelMultiplier(level, nxtS4, nxtM, model);
       const ratio = base.mult > 0 ? next.mult / base.mult : 1;
+
       return {
         deltaPct: (ratio - 1) * 100,
         ratio,
@@ -461,7 +487,7 @@
         if (Number.isInteger(level) && Number.isFinite(currS4) && Number.isFinite(currM)) {
           const result = estimateSkillLevelDeltaPct(level, currS4, currM, ds4, dm);
           totalMult *= result.ratio;
-          steps.push(`스킬 레벨 M9 근사 (Lv.${level}, 4차 ${fmtNum(currS4)} → ${fmtNum(currS4 + ds4)}, 전체 ${fmtNum(currM)} → ${fmtNum(currM + dm)}): ×${result.ratio.toFixed(5)} (${formatPercent(result.deltaPct)})`);
+          steps.push(`스킬 레벨 M10 근사 (Lv.${level}, 4차 ${fmtNum(currS4)} → ${fmtNum(currS4 + ds4)}, 전체 ${fmtNum(currM)} → ${fmtNum(currM + dm)}): ×${result.ratio.toFixed(5)} (${formatPercent(result.deltaPct)})`);
           if (result.clampedLevel || result.extrapolatedSkill) {
             notices.push('※ Lv.105~135 범위 외 레벨 또는 스킬 레벨이 매우 높은 구간은 근사 정확도가 떨어질 수 있습니다.');
           }
