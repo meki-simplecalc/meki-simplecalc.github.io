@@ -3898,6 +3898,10 @@
       margin-bottom: 6px;
     }
 
+    @media (min-width: 640px) {
+      .preset-management-actions { gap: 6px 48px; }
+    }
+
     .preset-interval-sort {
       display: inline-flex;
       flex-shrink: 0;
@@ -3971,10 +3975,10 @@
     .preset-stats-table td:nth-child(2) { width: 26%; }
 
     .preset-stats-table th:nth-child(3),
-    .preset-stats-table td:nth-child(3) { width: 23%; }
+    .preset-stats-table td:nth-child(3) { width: 23%; padding-right: 2px; }
 
     .preset-stats-table th:nth-child(4),
-    .preset-stats-table td:nth-child(4) { width: 27%; }
+    .preset-stats-table td:nth-child(4) { width: 27%; padding-left: 2px; }
 
     .preset-stats-table th:first-child,
     .preset-stats-table td:first-child {

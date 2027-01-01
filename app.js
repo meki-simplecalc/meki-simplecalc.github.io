@@ -3,7 +3,8 @@
 
     const APP_VERSION = 'v2.0';
 
-    const { STATS, STAT_MAP, CURRENT_FIELD_META, REF_DISPLAY_NAMES, ASPD_APPROX_WEIGHT, MAIN_STAT_APPROX_WEIGHT, DEFAULT_INTERVAL_DELTAS, RELICS, RELIC_MAP, getDefaultRelicsState, getRelevantRelicIds, getHelenaRatio, getBookRatio, getBottlePerStack, getBottleStacks, getRingEffect, getNecklaceMult, parseNum, formatCommaInput, sanitizeDecimalInput, fmtNum, formatPercent, formatRefValue, formatStatWithVal, formatPercentRange, formatValueRange, calculateScenario, evalScenarioPair, calcCompositeConversion, computePostSwapStats, calcStatForTargetRate, calcOnePctNeeded, isBossNormalPair, calcOneToOneRatioSingle, calcOneToOneRatio, calcBreakEvenSingle, calcBreakEven } = window.CalcEngine;
+    const { STATS, STAT_MAP, CURRENT_FIELD_META, REF_DISPLAY_NAMES, ASPD_APPROX_WEIGHT, MAIN_STAT_APPROX_WEIGHT, DEFAULT_INTERVAL_DELTAS: ENGINE_INTERVAL_DELTAS, RELICS, RELIC_MAP, getDefaultRelicsState, getRelevantRelicIds, getHelenaRatio, getBookRatio, getBottlePerStack, getBottleStacks, getRingEffect, getNecklaceMult, parseNum, formatCommaInput, sanitizeDecimalInput, fmtNum, formatPercent, formatRefValue, formatStatWithVal, formatPercentRange, formatValueRange, calculateScenario, evalScenarioPair, calcCompositeConversion, computePostSwapStats, calcStatForTargetRate, calcOnePctNeeded, isBossNormalPair, calcOneToOneRatioSingle, calcOneToOneRatio, calcBreakEvenSingle, calcBreakEven } = window.CalcEngine;
+    const DEFAULT_INTERVAL_DELTAS = Object.freeze({ ...ENGINE_INTERVAL_DELTAS, dmg: 20, skill4thLevel: 10, allSkillLevel: 10 });
 
     /* =========================================================================
        1. 스탯 정의 (고정 순서 16종) & 탭별 안내 문구
@@ -2112,7 +2113,7 @@
         content.innerHTML = `
           <div class="preset-code-export-row">
             <button type="button" class="btn btn-sm btn-accent-outline" data-preset-code-copy>프리셋 코드 복사</button>
-            <span class="preset-code-hint">현재 선택한 프리셋의 스탯·딜 비중·크확 설정·유물 5종이 복사됩니다.</span>
+            <span class="preset-code-hint">현재 선택한 프리셋의 스탯·유물이 복사됩니다.</span>
           </div>
           <div class="preset-code-import-row">
             <input
@@ -2146,7 +2147,7 @@
         <div class="preset-stats-table-wrap scroll-bounce-area">
           <table class="preset-stats-table">
             <thead>
-              <tr><th>스탯명</th><th>현재 값</th><th>기준 단위</th><th data-interval-sort-header aria-sort="none"><button type="button" class="preset-sort-header" data-interval-sort-toggle aria-pressed="false">구간 효율 (DPS +%) <span class="preset-sort-arrow" aria-hidden="true">⇅</span></button></th></tr>
+              <tr><th>스탯명</th><th>현재 값</th><th>기준 단위 (+)</th><th data-interval-sort-header aria-sort="none"><button type="button" class="preset-sort-header" data-interval-sort-toggle aria-pressed="false">구간 효율 (DPS +%) <span class="preset-sort-arrow" aria-hidden="true">⇅</span></button></th></tr>
             </thead>
             <tbody>
               ${STATS.filter(stat => !stat.baseStat).map((stat, index) => {
@@ -2156,7 +2157,7 @@
                 const relicNote = renderIntervalRelicNote(intervalResult);
                 const wideCurrentValue = stat.id === 'atkFlat';
                 const currentValue = stat.id === 'finalDmg' || !meta
-                  ? '—'
+                  ? '<span class="preset-dash">—</span>'
                   : `<div class="preset-current-stat-wrap">
                       <input
                         type="text"
@@ -2182,8 +2183,10 @@
                     <td class="preset-interval-cell">
                       <span class="preset-mobile-cell-label">기준 단위</span>
                       <div class="preset-interval-input-wrap">
+                        <span class="preset-interval-plus" aria-hidden="true">+</span>
                         <input type="text" inputmode="decimal" class="hc-input preset-interval-input tabular-nums" value="${escapeHTML(intervalDeltaInputs[stat.id])}" data-interval-stat="${stat.id}" aria-label="${escapeHTML(stat.name)} 기준 단위" ${appState.sharedView ? 'disabled' : ''}>
-                        <span>${stat.unit}</span>
+                        <span class="preset-interval-unit">${stat.unit}</span>
+                        <span class="preset-interval-suffix" aria-hidden="true">기준</span>
                       </div>
                     </td>
                     <td class="preset-interval-result tabular-nums">
@@ -2212,11 +2215,11 @@
                 </td>
                 <td class="preset-interval-cell">
                   <span class="preset-mobile-cell-label">기준 단위</span>
-                  <span>—</span>
+                  <span class="preset-dash">—</span>
                 </td>
                 <td class="preset-interval-result">
                   <span class="preset-mobile-cell-label">구간 효율 (DPS +%)</span>
-                  <span>—</span>
+                  <span class="preset-dash">—</span>
                 </td>
               </tr>
             </tbody>
@@ -2937,9 +2940,17 @@
       pendingSwapApply = null;
       currentWarnings = [];
 
-      const missing = getMissingRequiredCurrentFields(activeRows);
+      const SKILL_UNSUPPORTED_MSG = '현재 레벨에서는 4스렙, 모스렙 계산이 지원되지 않습니다.';
+      const isSkillRow = row => row && (row.statId === 'skill4thLevel' || row.statId === 'allSkillLevel');
+      const levelNow = parseNum(appState.current.charLevel);
+      const skillLevelBlocked = appState.current.charLevel !== '' && Number.isFinite(levelNow) && (levelNow < 100 || levelNow > 140);
+      const partialSkillTab = appState.activeTab === 'A' || (appState.activeTab === 'D' && appState.tabD.mode !== 'composite');
+      const skillWarningHTML = () => renderStatusBox({ status: 'error', message: SKILL_UNSUPPORTED_MSG });
+      const checkRows = partialSkillTab && skillLevelBlocked ? activeRows.filter(row => !isSkillRow(row)) : activeRows;
+
+      const missing = getMissingRequiredCurrentFields(checkRows);
       if (missing.length) {
-        const required = getRequiredCurrentFields(activeRows);
+        const required = getRequiredCurrentFields(checkRows);
         const names = missing.map(key => {
           const label = key === 'charLevel' ? '캐릭터 레벨' : (['skill4thLevel', 'allSkillLevel'].includes(key) ? CURRENT_FIELD_META[key].label : CURRENT_FIELD_META[key]?.label.replace(/^현재\s*/, '') || key);
           const minimum = key === 'charLevel' && required.minCharLevel === 4 && appState.current.charLevel !== ''
@@ -2951,10 +2962,10 @@
         return;
       }
 
-      const requirements = getRequiredCurrentFields(activeRows);
+      const requirements = getRequiredCurrentFields(checkRows);
       const characterLevel = parseNum(appState.current.charLevel);
-      if (requirements.needSkillLevels && (characterLevel < 100 || characterLevel > 140)) {
-        container.innerHTML = renderStatusBox({ status: 'error', message: '현재 레벨에서는 4스렙, 모스렙 계산이 지원되지 않습니다.' });
+      if (!partialSkillTab && requirements.needSkillLevels && (characterLevel < 100 || characterLevel > 140)) {
+        container.innerHTML = skillWarningHTML();
         updateShareActionsVisibility();
         return;
       }
@@ -2964,7 +2975,7 @@
       ----------------------------------------------------------------------- */
       if (appState.activeTab === 'A') {
         const composite = appState.tabA.mode === 'composite';
-        const candidates = composite
+        const allCandidates = composite
           ? appState.tabA.options.map(option => ({
               label: option.name,
               rows: option.rows.filter(row =>
@@ -2974,6 +2985,16 @@
           : appState.tabA.rows
               .filter(row => row.statId && STAT_MAP[row.statId] && Number.isFinite(parseNum(row.value)))
               .map(row => ({ label: formatStatWithVal(row.statId, parseNum(row.value)), rows: [row] }));
+        const candidates = skillLevelBlocked
+          ? allCandidates.filter(candidate => !candidate.rows.some(isSkillRow))
+          : allCandidates;
+        const skillExcluded = skillLevelBlocked && candidates.length < allCandidates.length;
+        if (skillExcluded && candidates.length === 0) {
+          container.innerHTML = skillWarningHTML();
+          updateShareActionsVisibility();
+          return;
+        }
+        const skillNoteHTML = skillExcluded ? skillWarningHTML() : '';
         const allCandidateRows = candidates.flatMap(candidate => candidate.rows);
         const activeIds = new Set(allCandidateRows.map(row => row.statId));
         const hasBoss = activeIds.has('bossDmg');
@@ -3016,7 +3037,7 @@
 
         if (calculated.length === 0) {
           const firstErr = pending[0]?.res || { status: 'empty', message: '계산할 옵션을 입력해 주세요.' };
-          container.innerHTML = renderStatusBox(firstErr) + onePctRefHTML + renderWarningsHTML(allWarnings);
+          container.innerHTML = renderStatusBox(firstErr) + onePctRefHTML + renderWarningsHTML(allWarnings) + skillNoteHTML;
           updateShareActionsVisibility();
           return;
         }
@@ -3130,6 +3151,7 @@
           ${renderWarningsHTML(allWarnings)}
           ${onePctRefHTML}
           ${renderFormulaAccordionHTML(formulaSections)}
+          ${skillNoteHTML}
         `;
         return;
       }
@@ -3540,7 +3562,7 @@
             : `
               <div class="composite-conversion-card">
                 <div class="composite-conversion-title">${escapeHTML(row.label || '종합 옵션 환산 결과')}</div>
-                <div class="composite-conversion-ratio composite-conversion-sentence tabular-nums">${highlightUniqueNames(formatCompositeOptionLabel('평가 옵션', leftRows))}은 ${highlightUniqueNames(formatCompositeOptionLabel('기준 옵션', rightRows))}의 <strong>${escapeHTML(row.ratioText)}</strong>입니다.</div>
+                <div class="composite-conversion-ratio composite-conversion-sentence tabular-nums"><span class="title-blue">평가 옵션</span>${escapeHTML(`(${formatShareStatRows(leftRows)})`)}은 <span class="title-green">기준 옵션</span>${escapeHTML(`(${formatShareStatRows(rightRows)})`)}의 <strong>${escapeHTML(row.ratioText)}</strong>입니다.</div>
                 <div class="composite-conversion-summary tabular-nums">
                   <span>상세: 평가 ${row.leftRateText}${row.leftIsRange ? ' (육목 0~3 스택)' : ''} / 기준 ${row.rightRateText}${row.rightIsRange ? ' (육목 0~3 스택)' : ''}</span>
                 </div>
@@ -3588,16 +3610,25 @@
         return;
       }
 
-      const validBases = appState.tabD.baseRows.filter(r =>
+      const allBases = appState.tabD.baseRows.filter(r =>
         r.statId && STAT_MAP[r.statId] && Number.isFinite(parseNum(r.value))
       );
-      const validTargets = [];
+      const allTargets = [];
       const seenTargets = new Set();
       for (const r of appState.tabD.targetRows) {
         if (r.statId && STAT_MAP[r.statId] && !seenTargets.has(r.statId)) {
           seenTargets.add(r.statId);
-          validTargets.push(r.statId);
+          allTargets.push(r.statId);
         }
+      }
+      const validBases = skillLevelBlocked ? allBases.filter(r => !isSkillRow(r)) : allBases;
+      const validTargets = skillLevelBlocked ? allTargets.filter(id => !isSkillRow({ statId: id })) : allTargets;
+      const skillExcluded = skillLevelBlocked &&
+        (validBases.length < allBases.length || validTargets.length < allTargets.length);
+      if (skillExcluded && (validBases.length === 0 || validTargets.length === 0)) {
+        container.innerHTML = skillWarningHTML();
+        updateShareActionsVisibility();
+        return;
       }
 
       const activeIds = new Set([...validBases.map(r => r.statId), ...validTargets]);
@@ -3809,6 +3840,7 @@
         ${renderWarningsHTML(allWarnings)}
         ${onePctRefHTML}
         ${renderFormulaAccordionHTML(formulaSections)}
+        ${skillExcluded ? skillWarningHTML() : ''}
       `;
     }
 
